@@ -100,9 +100,9 @@ Svi brojevi u dokumentaciji i na sajtu dolaze iz `config/FACTS.json` u internom 
 
 | Stavka | Vrijednost | Kako je izmjereno |
 |---|---|---|
-| Alati (katalog) | **398** | `len(all_tools())` |
+| Alati (katalog) | **398** | `len(all_tools())` na operaterskoj mašini; katalog nije u repou |
 | Alati (runtime prompt) | **296** | `len(TOOLS)` |
-| Vještine (biblioteka) | **5.024** | direktoriji u `~/.agents/skills` |
+| Vještine (biblioteka) | **5.024** | broj direktorija u `~/.agents/skills` **na operaterskoj mašini**; nije u repou |
 | Persone | **409** | `gama_persona_ondemand.list_personas()` |
 | Baseline šema | **53.226 tokena** | sve šeme prije kompresije |
 | Prosječno šema (live) | **2.312 tokena** | `_token_ledger.db`, 24 h |
