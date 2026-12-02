@@ -94,7 +94,7 @@ Svi imaju **logove, trace-ove i eval rezultate**. Skoro niko ne prodaje **neprom
 | Sloj | GAMA tvrdnja | Dokaz / status |
 |---|---|---|
 | **Gate 1: Pre-Action Decision** | L0 odluka ispod **2 ms**; klase **READ / DRAFT / SEND / IRREVERSIBLE**; `expected_evidence_spec`; kalibracija **T=0,2**, **ECE 0,035** | Interno mjerenje; dio manifesta `[S23]`. Nije nezavisno auditovano. |
-| **Gate 2: Sandboxed Execution** | runc **110 ns**, gVisor **751 ns**, Firecracker **54 ns**; cold boot **1,846 s**; snapshot restore **2,28 ms**; HITL za SEND/IRREVERSIBLE | VMLAB mjerenja `[S23]`. 54 ns je syscall/mem latencija, ne end-to-end. |
+| **Gate 2: Sandboxed Execution** | runc **110 ns**, gVisor **751 ns**, Firecracker **54 ns**; cold boot **1,846 s**; snapshot restore **2,28 ms**; HITL za SEND/IRREVERSIBLE | lab measurements `[S23]`. 54 ns je syscall/mem latencija, ne end-to-end. |
 | **Gate 3: Post-Action ProofGate** | SHA-256 hash-lanac + hash-chained receipts u GTL SQLite ledgeru; rollback na grešci (Ed25519 potpis planiran) | Interni dizajn; implementacija nije treće-lice auditovana. |
 | **Tool schema compression** | **398 alata / 213.781 B → 20.076 B prosječno = 90,6% (semantička selekcija)** ušteda na schema sloju | Interno izmjereno. Live A/B ukupne prompt uštede je **-12,3%** jer ToolRAG cap 64 već radi; vidi ograničenje u §7.4. |
 | **Flota i integracije** | 6 čvorova, MCP, OpenCode plugin, **296 alata u runtime promptu / 398 u katalogu**, RLDF (DPO near-miss, Llama-3.2-3B LoRA) | Interni inventar. Nije nezavisno verifikovano. |
