@@ -20,7 +20,7 @@ import os
 import sqlite3
 import time
 
-DEFAULT_DB = os.environ.get("GAMA_TOKEN_LEDGER", "/opt/gama-harness/_token_ledger.db")
+DEFAULT_DB = os.environ.get("GAMA_TOKEN_LEDGER", "_token_ledger.db")
 WINDOWS = (("24h", 86400), ("7d", 7 * 86400), ("all", 0))
 
 
