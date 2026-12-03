@@ -1,7 +1,8 @@
 # Site architecture
 
-The public site is a set of self-contained static pages in [`site/`](../site/).
-No build step, CDN, or server-side runtime is required to serve it.
+The public site is a set of self-contained static pages in `site/` (the pages are
+not shipped in this repository; this document describes their layout). No build
+step, CDN, or server-side runtime is required to serve it.
 
 ## Pages
 
