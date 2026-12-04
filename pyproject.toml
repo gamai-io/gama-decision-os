@@ -3,29 +3,44 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gama-decision-l0"
+name = "gama-decision-os"
 version = "1.2.2"
 description = "Open-core three-gate decision runtime for autonomous agents: pre-action risk, tool gating, and evidence receipts."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
-authors = [{ name = "GAMA" }]
-keywords = ["agents", "safety", "decision", "calibration", "evidence", "llm"]
+authors = [{ name = "GAMA", email = "info@gamai.io" }]
+keywords = ["agents", "safety", "decision", "calibration", "evidence", "llm", "guardrails"]
 classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
     "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = []
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
 calibration = ["scipy>=1.10"]
+yaml = ["PyYAML>=5.4"]
+
+[project.scripts]
+gama-decision = "gama_decision.cli:main"
 
 [project.urls]
 Homepage = "https://gamai.io"
-Organization = "https://github.com/xnet-ba"
+Repository = "https://github.com/gamai-io/gama-decision-os"
+Issues = "https://github.com/gamai-io/gama-decision-os/issues"
+Changelog = "https://github.com/gamai-io/gama-decision-os/releases"
 
 [tool.setuptools]
 packages = ["gama_decision"]

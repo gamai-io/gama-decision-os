@@ -1,5 +1,9 @@
 # GAMA Decision OS
 
+[![PyPI](https://img.shields.io/pypi/v/gama-decision-os.svg)](https://pypi.org/project/gama-decision-os/)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/pypi/pyversions/gama-decision-os.svg)](https://pypi.org/project/gama-decision-os/)
+
 **An open-core control plane for autonomous agents: decide before acting, constrain execution, and require evidence that the action actually happened.**
 
 GAMA Decision OS sits between your agent and its tools. It answers three questions that most agent stacks leave to the model:
@@ -32,11 +36,21 @@ agent ──▶ decide_request ──▶ decide_tool ──▶ tool ──▶ ve
 The core has **no third-party runtime dependencies** (Python standard library only).
 
 ```bash
+pip install gama-decision-os
+```
+
+From a checkout (editable, for development):
+
+```bash
 python3 -m pip install -e .
 python3 -m pytest tests/ -q
 ```
 
 Requirements: Python 3.9+.
+
+The wheel also installs a `gama-decision` command that dispatches to the bundled
+tools (`gama-decision mcda`, `gama-decision ledger`, `gama-decision eval`,
+`gama-decision calibration`, `gama-decision dpo-near-miss`, `gama-decision dpo-dataset`).
 
 ## Quick start
 
