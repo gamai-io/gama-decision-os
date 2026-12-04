@@ -1,0 +1,79 @@
+# Real case (2026-12-04): what to do with the portfolio for the next 90 days.
+# Source of options, scores and falsifiers:
+#   /root/gamaos/out/rtbt_2026-12-04/decision-os.md
+# Weights follow the decision brief: 0.30 / 0.25 / 0.10 / 0.15 / 0.20 (sum = 1.00).
+# Scale 1..5, 5 = best. K4 rewards leverage (more repos moved = better), not more work.
+
+id: portfolio_90d_2026-12-04
+title: "Sta 90 dana sa portfolijom: A Floor Copilot, B Anna, C proofgate B2B, D status quo"
+horizon_days: 90
+
+criteria:
+  - id: K1_zarada_90d
+    name: "Zarada u 90 dana"
+    weight: 0.30
+    direction: max
+  - id: K2_vjerovatnoca_zatvaranja
+    name: "Vjerovatnoca zatvaranja (0 kupaca, 1 covjek)"
+    weight: 0.25
+    direction: max
+  - id: K3_dokaz_po_satu
+    name: "Dokaz po satu rada"
+    weight: 0.10
+    direction: max
+  - id: K4_poluga_portfolija
+    name: "Poluga 32 repoa"
+    weight: 0.15
+    direction: max
+  - id: K5_strateski_upside
+    name: "Strateski upside poslije 90 dana"
+    weight: 0.20
+    direction: max
+
+options:
+  - id: A
+    name: "Samo Floor Copilot"
+    scores:
+      K1_zarada_90d: 3
+      K2_vjerovatnoca_zatvaranja: 3
+      K3_dokaz_po_satu: 3
+      K4_poluga_portfolija: 1
+      K5_strateski_upside: 2
+  - id: B
+    name: "Anna integracija"
+    scores:
+      K1_zarada_90d: 2
+      K2_vjerovatnoca_zatvaranja: 4
+      K3_dokaz_po_satu: 4
+      K4_poluga_portfolija: 4
+      K5_strateski_upside: 5
+  - id: C
+    name: "Proofgate / mandate B2B"
+    scores:
+      K1_zarada_90d: 2
+      K2_vjerovatnoca_zatvaranja: 2
+      K3_dokaz_po_satu: 5
+      K4_poluga_portfolija: 5
+      K5_strateski_upside: 4
+  - id: D
+    name: "Status quo"
+    scores:
+      K1_zarada_90d: 1
+      K2_vjerovatnoca_zatvaranja: 2
+      K3_dokaz_po_satu: 1
+      K4_poluga_portfolija: 2
+      K5_strateski_upside: 1
+
+falsifiers:
+  A: >-
+    Ako u 30 dana, na 50 poznatih SMB leadova iz kupdob (1114 kupaca u bazi),
+    ima manje od 3 demo poziva i 0 placenih pilota -> A je oborena, prekini.
+  B: >-
+    Ako Anna u 14 dana od poziva ne imenuje (a) iznos granta, (b) rok,
+    (c) format dokaza/deliverablea -> B je oborena, ne trosi vise od 1 dana na nju.
+  C: >-
+    Ako 10 ciljanih CTO/auditora nakon live demo receipta ne zatrazi pilot
+    ili cijenu u 45 dana -> C je oborena.
+  D: >-
+    Ako na dan 90 nijedan artefakt nema >=1 eksternog korisnika ni jedan
+    reprodukovan prolaz -> D je mrtva, i to je dokaz.

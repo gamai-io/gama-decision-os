@@ -20,6 +20,28 @@ from .decision_context import extract_compressed_context
 
 __version__ = "1.2.2"
 
+# MCDA is exported lazily so `python -m gama_decision.mcda` does not import the
+# module twice (which makes runpy emit a RuntimeWarning).
+_MCDA_EXPORTS = {
+    "MCADCriterion": "Criterion",
+    "MCADecision": "Decision",
+    "MCDAOption": "Option",
+    "validate_mcda": "validate",
+    "score_mcda": "score",
+    "sensitivity_mcda": "sensitivity",
+    "falsify_options": "falsify",
+    "decide_mcda": "decide",
+}
+
+
+def __getattr__(name):
+    if name in _MCDA_EXPORTS:
+        from . import mcda
+
+        return getattr(mcda, _MCDA_EXPORTS[name])
+    raise AttributeError("module %r has no attribute %r" % (__name__, name))
+
+
 __all__ = [
     "decide_request",
     "decide_tool",
@@ -30,5 +52,13 @@ __all__ = [
     "extract_compressed_context",
     "enabled",
     "status",
+    "MCADCriterion",
+    "MCADecision",
+    "MCDAOption",
+    "validate_mcda",
+    "score_mcda",
+    "sensitivity_mcda",
+    "falsify_options",
+    "decide_mcda",
     "__version__",
 ]

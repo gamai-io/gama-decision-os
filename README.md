@@ -53,9 +53,54 @@ print(receipt["verified"], receipt["receipt_hash"])
 
 See [`examples/`](examples/) for a Python client and curl examples.
 
+## Decision framework (MCDA)
+
+The three gates answer "may this run?" and "did it happen?". They do not answer
+"which of these options should we run?". `gama_decision/mcda.py` adds that layer:
+explicit options, weighted criteria, a sensitivity check and one falsifier per option.
+
+**This is a layer above the L0 gate, not a replacement.** MCDA picks the option;
+`decide_request` / `decide_tool` / `verify_evidence` still gate every action that
+the chosen option produces.
+
+```python
+from gama_decision.mcda import decide
+
+result = decide({
+    "id": "portfolio_90d",
+    "criteria": [
+        {"id": "cash", "weight": 0.6},
+        {"id": "proof", "weight": 0.4},
+    ],
+    "options": [
+        {"id": "A", "scores": {"cash": 4, "proof": 1}},
+        {"id": "B", "scores": {"cash": 2, "proof": 5}},
+    ],
+    "falsifiers": {
+        "A": "no 2 paid pilots in 30 days",
+        "B": "no reproducer passing in CI by 2027-01-15",
+    },
+})
+print(result["winner"], result["margin"], result["warnings"])
+```
+
+```bash
+python3 -m gama_decision.mcda score    --input examples/portfolio_90d.yaml --json
+python3 -m gama_decision.mcda validate --input examples/portfolio_90d.yaml
+python3 -m gama_decision.mcda example
+```
+
+The real 90-day portfolio case lives in [`examples/portfolio_90d.yaml`](examples/portfolio_90d.yaml):
+B (Anna) scores 3.60, C (proofgate) 3.15, A (Floor Copilot) 2.50, D (status quo) 1.40;
+margin 0.45, and the winner does not flip for any single weight shift of ±0.2.
+`validate` fails a decision that has no falsifier, a score outside 1..5, or weights
+that do not sum to 1 (±1e-6). YAML input uses PyYAML when installed; otherwise the
+CLI tells you to install it or use JSON. JSON always works with zero dependencies.
+
 ## What is in the core
 
 - `gama_decision/decision_l0.py` — deterministic rules, tiering, calibrated probabilities, session slot filling, speculative override hook, tool gate, evidence gate.
+- `gama_decision/mcda.py` — MCDA layer above the gate: options, weighted criteria, ranking/margin, weight sensitivity with break-even points, falsifier testability.
 - `gama_decision/decision_context.py` — dependency-free repository/context compression (optional `gama_repomap3` backend when installed).
 - `gama_decision/calibration_evaluator.py` — ECE and Brier score with a pure-Python fallback.
 - `gama_decision/eval_adapter_ece.py` — adapter evaluation and temperature-scaling calibration (optional `scipy`/`torch` backends).
