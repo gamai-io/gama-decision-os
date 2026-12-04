@@ -97,10 +97,29 @@ margin 0.45, and the winner does not flip for any single weight shift of ±0.2.
 that do not sum to 1 (±1e-6). YAML input uses PyYAML when installed; otherwise the
 CLI tells you to install it or use JSON. JSON always works with zero dependencies.
 
+## Decision ledger
+
+`gama_decision/ledger.py` closes the loop from decision to outcome. `log()` appends the
+MCDA result to a hash-chained JSONL file (`decisions.jsonl` by default; override with
+`GAMA_DECISION_LEDGER` or `--ledger`). `resolve()` later records whether the winner was
+verified or its falsifier fired, without editing the original record. `stats()` reports, per
+decision, confirmed vs rejected, calibration split by margin (`< 0.5` vs `>= 0.5`), and
+decisions still unresolved after N days (default 90). `verify_chain()` recomputes every
+SHA-256 and `prev_sha256`, so one edited byte fails verification. Standard library only.
+
+```bash
+python3 -m gama_decision.ledger log     --input examples/portfolio_90d.yaml --json
+python3 -m gama_decision.ledger resolve --decision-id portfolio_90d_2026-12-04 \
+    --option B --outcome verified --evidence "grant terms signed 2026-12-10" --json
+python3 -m gama_decision.ledger stats   --json
+python3 -m gama_decision.ledger verify  --json
+```
+
 ## What is in the core
 
 - `gama_decision/decision_l0.py` — deterministic rules, tiering, calibrated probabilities, session slot filling, speculative override hook, tool gate, evidence gate.
 - `gama_decision/mcda.py` — MCDA layer above the gate: options, weighted criteria, ranking/margin, weight sensitivity with break-even points, falsifier testability.
+- `gama_decision/ledger.py` — append-only, hash-chained decision log: log the winner and falsifiers, resolve outcomes later, calibration by margin bucket, chain verification.
 - `gama_decision/decision_context.py` — dependency-free repository/context compression (optional `gama_repomap3` backend when installed).
 - `gama_decision/calibration_evaluator.py` — ECE and Brier score with a pure-Python fallback.
 - `gama_decision/eval_adapter_ece.py` — adapter evaluation and temperature-scaling calibration (optional `scipy`/`torch` backends).
