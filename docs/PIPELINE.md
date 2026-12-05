@@ -62,3 +62,24 @@ python3 -m gama_decision.judge_calibration data.jsonl
 threshold when there are fewer than 50 cases, when probabilities collapse into one value,
 or when ECE exceeds the limit. A judge that says 0.95 and is right 60% of the time gets
 `trustworthy: false` — no threshold on top of that number is meaningful.
+
+## Answer, clarify or abstain
+
+```python
+from gama_decision import AnswerGate
+
+gate = AnswerGate(judge=jev_like, answer_at=0.80, abstain_below=0.40)
+gate.check("What is the notice period?", candidates=[passage1, passage2])
+# {"action": "answer" | "clarify" | "abstain", "reason": "...", "receipt_hash": "..."}
+```
+
+| probability | action | what the application does |
+|---|---|---|
+| p ≥ 0.80 | `answer` | generate, citing the passages |
+| 0.40 ≤ p < 0.80 | `clarify` | ask one more question or retrieve again |
+| p < 0.40 | `abstain` | say the documents do not cover it |
+| no candidates | `abstain` | the judge is not called at all |
+
+The receipt holds the question, the action, the probability, the thresholds and a
+SHA-256 of every passage used, so the decision can be re-read later without
+re-running retrieval. CLI: `gama-decision sufficiency check --question ... --candidate ... --p 0.9`.

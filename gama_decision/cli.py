@@ -47,6 +47,11 @@ COMMANDS = {
         "gama_decision.dpo_dataset_generator",
         "module",
     ),
+    "sufficiency": (
+        "Answer / clarify / abstain from a sufficiency probability",
+        "gama_decision.sufficiency_cli",
+        "argv",
+    ),
     "judge-calibration": (
         "ECE/Brier of a judge before you trust its threshold",
         "gama_decision.judge_calibration",

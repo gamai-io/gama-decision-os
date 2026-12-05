@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 — 2026-12-05
+
+- `AnswerGate`: answer / clarify / abstain from a sufficiency probability, with a receipt
+  that hashes every passage used. No candidates means abstain without calling the judge.
+- CLI `gama-decision sufficiency check`. 11 tests.
+
+
 ## 1.6.0 — 2026-12-05
 
 - `gama_decision.judge_calibration`: ECE, Brier, reliability table and a verdict on whether
