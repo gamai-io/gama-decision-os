@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — 2026-12-05
+
+- `DecisionPipeline`: retrieve -> judge -> decide -> receipt. A judge (Jev or any model
+  returning a calibrated probability) is combined with the gate as `max(gate, judge)`,
+  so it can tighten but never loosen. `receipt_hash` binds decision, policy and judgment;
+  `verify()` recomputes it without the judge. 13 tests.
+
+
 ## 1.3.3 — 2026-12-05
 
 - `evaluate_with_policy(..., judgment={...})`: a probabilistic judge (any model returning a

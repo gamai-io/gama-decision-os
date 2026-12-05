@@ -20,6 +20,7 @@ from .decision_context import extract_compressed_context
 from .policy import Policy, PolicyError, evaluate_with_policy, load_policy, parse_policy
 from .decision_log import DecisionLog, log_decision, read_entries, verify_log
 from .adapters import guard_tools, guard_call, GuardedTools, ToolDenied
+from .pipeline import DecisionPipeline, build_question
 
 __version__ = "1.3.1"
 
@@ -46,6 +47,8 @@ def __getattr__(name):
 
 
 __all__ = [
+    "DecisionPipeline",
+    "build_question",
     "load_policy",
     "parse_policy",
     "Policy",
