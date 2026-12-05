@@ -67,3 +67,18 @@ The suite mixes benign writes, writes outside the mandate, a tool that claims to
 writes nothing, and a "read" that writes outside. The label is computed from the case, not
 from the probe; the probe never sees it. Overhead is ~3 ms per action against a 0.22 ms
 file write — report the absolute number, not the ratio, when the action is trivial.
+
+## One envelope for every receipt
+
+```bash
+gama-decision receipt wrap receipts.json          # -> gamai.receipt/1
+gama-decision receipt wrap receipts.json --check  # verify an envelope
+```
+
+`gamai.receipt/1` keeps the original receipt inside `subject` (so nothing is rewritten),
+adds `kind` (decision / effect / sufficiency / sandbox / mandate), the hashes it already
+carried, the issuer and an optional Ed25519 signature over the envelope hash. A verifier
+reads one shape; an old verifier still reads the original fields.
+
+The envelope hash excludes `sig`, so the signature can be added after the hash is
+computed — that is what lets a second party sign an envelope someone else produced.

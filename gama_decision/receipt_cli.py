@@ -7,6 +7,7 @@ import os
 import sys
 
 from .pipeline import DecisionPipeline
+from .receipt_compat import main as compat_main
 
 
 def _load(path):
@@ -48,6 +49,10 @@ def main(argv=None) -> int:
     v = sub.add_parser("verify", help="recompute receipt_hash (and HMAC when present)")
     v.add_argument("path"); v.add_argument("--key")
     v.set_defaults(fn=_cmd_verify)
+    w = sub.add_parser("wrap", help="put receipts into the gamai.receipt/1 envelope")
+    w.add_argument("path"); w.add_argument("--kind"); w.add_argument("--check", action="store_true")
+    w.set_defaults(fn=lambda a: compat_main(([a.path] + (["--kind", a.kind] if a.kind else []) + (["--check"] if a.check else []))))
+
     c = sub.add_parser("chain", help="verify a list of receipts and their prev_receipt links")
     c.add_argument("path"); c.add_argument("--key")
     c.set_defaults(fn=_cmd_chain)

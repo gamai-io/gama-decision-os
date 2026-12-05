@@ -26,6 +26,7 @@ from .sufficiency import AnswerGate
 from .runtime import choose_runtime, sandbox_plan
 from .effect_probe import FileProbe, SQLiteProbe, ChainProbe, run_probed, verify_receipt
 from .tier_router import route as route_sandbox, run_routed
+from .receipt_compat import wrap as wrap_receipt, verify as verify_envelope
 
 __version__ = "1.3.1"
 
@@ -52,6 +53,8 @@ def __getattr__(name):
 
 
 __all__ = [
+    "wrap_receipt",
+    "verify_envelope",
     "route_sandbox",
     "run_routed",
     "FileProbe",

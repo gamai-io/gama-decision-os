@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.0 — 2026-12-05
+
+- `gamai.receipt/1`: one envelope for decision, effect, sufficiency, sandbox and mandate
+  receipts. The original receipt is kept in `subject`; the envelope adds kind, hashes,
+  issuer and an optional Ed25519 signature over the envelope hash (which excludes `sig`,
+  so a second party can sign an envelope someone else produced).
+- CLI `gama-decision receipt wrap [--check]`. 8 tests.
+
+
 ## 1.10.0 — 2026-12-05
 
 - Tier router: a `sandbox` verdict becomes an installed backend (bwrap/gVisor/Firecracker/
