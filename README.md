@@ -1,3 +1,4 @@
+<!-- mcp-name: io.github.gamai-io/gama-decision-os -->
 # GAMA Decision OS
 
 [![PyPI](https://img.shields.io/pypi/v/gama-decision-os.svg)](https://pypi.org/project/gama-decision-os/)

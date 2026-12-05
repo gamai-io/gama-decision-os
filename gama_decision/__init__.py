@@ -18,7 +18,7 @@ from .decision_l0 import (
 )
 from .decision_context import extract_compressed_context
 
-__version__ = "1.2.2"
+__version__ = "1.2.3"
 
 # MCDA is exported lazily so `python -m gama_decision.mcda` does not import the
 # module twice (which makes runpy emit a RuntimeWarning).

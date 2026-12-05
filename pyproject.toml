@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gama-decision-os"
-version = "1.2.2"
+version = "1.2.3"
 description = "Open-core three-gate decision runtime for autonomous agents: pre-action risk, tool gating, and evidence receipts."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -35,6 +35,7 @@ yaml = ["PyYAML>=5.4"]
 
 [project.scripts]
 gama-decision = "gama_decision.cli:main"
+gama-decision-mcp = "gama_decision.mcp_server:main"
 
 [project.urls]
 Homepage = "https://gamai.io"
