@@ -269,17 +269,22 @@ def compute_policy_hash(data: Mapping[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def bound_hash(decision_hash: Optional[str], policy_hash: Optional[str]) -> Optional[str]:
-    """Bind an existing ``decision_hash`` to a ``policy_hash``.
+def bound_hash(decision_hash: Optional[str], policy_hash: Optional[str],
+               judgment: Optional[Dict[str, Any]] = None) -> Optional[str]:
+    """Bind an existing ``decision_hash`` to a ``policy_hash`` and an optional judgment.
 
-    ``sha256(f"{decision_hash}:{policy_hash}")`` — the published
-    ``decision_hash`` itself is never rewritten by adding a policy.
+    ``sha256(f"{decision_hash}:{policy_hash}")``, extended with the canonical JSON of
+    ``judgment`` when a probabilistic judge (any model that returns a calibrated
+    probability) contributed to the decision. The published ``decision_hash`` itself
+    is never rewritten: a judge or a policy changes only the bound hash.
     """
     if not decision_hash or not policy_hash:
         return None
-    return hashlib.sha256(
-        ("%s:%s" % (decision_hash, policy_hash)).encode("utf-8")
-    ).hexdigest()
+    base = "%s:%s" % (decision_hash, policy_hash)
+    if judgment:
+        base += ":" + json.dumps(judgment, ensure_ascii=False, sort_keys=True,
+                                 separators=(",", ":"), default=str)
+    return hashlib.sha256(base.encode("utf-8")).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -597,6 +602,7 @@ def evaluate_with_policy(
     args: Optional[Dict[str, Any]] = None,
     ctx: Optional[Dict[str, Any]] = None,
     policy: Optional[Union[Policy, str, os.PathLike]] = None,
+    judgment: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Combine the L0 tool gate with a declarative policy.
 
@@ -663,7 +669,9 @@ def evaluate_with_policy(
     # policy is attached. The policy is bound to it instead, in ``bound_hash``.
     result["l0_decision_hash"] = result.get("decision_hash")
     result["policy_hash"] = policy.policy_hash
-    result["bound_hash"] = bound_hash(result.get("decision_hash"), policy.policy_hash)
+    result["bound_hash"] = bound_hash(result.get("decision_hash"), policy.policy_hash, judgment)
+    if judgment:
+        result["judgment"] = judgment
     # Tool-gate hashes cannot be replayed from request text (arguments are not
     # stored); the log uses this marker to skip them honestly.
     result["decision_source"] = "tool_gate"

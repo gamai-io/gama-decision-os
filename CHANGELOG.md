@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.3 — 2026-12-05
+
+- `evaluate_with_policy(..., judgment={...})`: a probabilistic judge (any model returning a
+  calibrated probability) is bound into `bound_hash`; `decision_hash` stays the L0 hash and a
+  judge can never loosen a deny. Four tests.
+
+
 ## 1.3.1 — 2026-12-05
 
 - `gama-decision bench-mcp`: latency of the real stdio MCP path (p50 0.467 ms, p95 1.332 ms,
