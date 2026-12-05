@@ -115,6 +115,7 @@ class DecisionPipeline:
             "reason": reason,
             "decision_hash": base.get("decision_hash"),
             "policy_hash": base.get("policy_hash"),
+            "policy_revision": (base.get("policy_hash") or "")[:12] or None,
             "bound_hash": base.get("bound_hash"),
             "judgment": judgment,
             "thresholds": {"allow_at": self.allow_at, "deny_below": self.deny_below},

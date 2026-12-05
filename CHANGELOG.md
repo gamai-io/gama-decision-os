@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 — 2026-12-05
+
+- Signed policies: Ed25519 signature over the canonical policy, sidecar with public key and
+  `policy_hash`; `load_signed_policy()` refuses a policy whose signature does not verify.
+- Every receipt carries `policy_revision` (first 12 hex of the signed hash).
+- CLI: `gama-decision policy sign|verify`. 6 tests.
+
+
 ## 1.4.1 — 2026-12-05
 
 - Receipts are now chained (`prev_receipt`) and can be signed with an HMAC key

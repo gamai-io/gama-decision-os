@@ -10,6 +10,7 @@ import json
 import sys
 
 from .policy import PolicyError, load_policy
+from .policy_sign import sign_policy, verify_policy
 
 
 def _cmd_validate(args) -> int:
@@ -62,6 +63,24 @@ def _cmd_hash(args) -> int:
     return 0
 
 
+def _cmd_sign(args) -> int:
+    try:
+        out = sign_policy(args.file, args.key, args.out)
+    except PolicyError as exc:
+        print(json.dumps({"ok": False, "err": str(exc)}, ensure_ascii=False))
+        return 2
+    print(json.dumps({"ok": True, "policy_hash": out["policy_hash"],
+                      "policy_revision": out["policy_hash"][:12],
+                      "key_id": out["key_id"], "sig": args.out or args.file + ".sig"}, ensure_ascii=False))
+    return 0
+
+
+def _cmd_verify(args) -> int:
+    out = verify_policy(args.file, args.sig)
+    print(json.dumps(out, ensure_ascii=False))
+    return 0 if out.get("ok") else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="gama-decision policy")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -69,6 +88,14 @@ def main(argv=None) -> int:
     v = sub.add_parser("validate", help="parse a policy file and report problems")
     v.add_argument("file")
     v.set_defaults(fn=_cmd_validate)
+
+    sg = sub.add_parser("sign", help="sign a policy file with an Ed25519 key")
+    sg.add_argument("file"); sg.add_argument("--key", required=True); sg.add_argument("--out")
+    sg.set_defaults(fn=_cmd_sign)
+
+    vf = sub.add_parser("verify", help="verify a policy signature sidecar")
+    vf.add_argument("file"); vf.add_argument("--sig")
+    vf.set_defaults(fn=_cmd_verify)
 
     e = sub.add_parser("eval", help="evaluate one tool call against a policy file")
     e.add_argument("file")

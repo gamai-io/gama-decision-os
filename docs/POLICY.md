@@ -179,3 +179,17 @@ and empty documents.
 Regexes are compiled at load. Evaluation is a linear scan that stops at the
 first match; a 1000-rule policy with no match evaluates in well under the 50 ms
 budget covered by `tests/test_policy.py` (typically ~1–3 ms).
+
+## Signing a policy
+
+```bash
+python3 -m gama_decision.policy_cli sign policy.yaml --key policy.key
+python3 -m gama_decision.policy_cli verify policy.yaml
+```
+
+The sidecar `policy.yaml.sig` holds the Ed25519 signature, the public key, the
+`policy_hash` and a timestamp. `load_signed_policy(path)` refuses to return a policy
+whose signature does not verify; every decision then carries `policy_revision`
+(the first 12 hex of the signed hash), so a receipt names the exact policy that
+produced it. Changing one rule changes the digest and the signature no longer
+verifies — the gate refuses to load it.
