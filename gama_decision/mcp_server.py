@@ -20,8 +20,13 @@ from typing import Any, Dict
 from .decision_l0 import decide_request, decide_tool, status as metrics
 
 SERVER_NAME = "gama-decision-os"
-SERVER_VERSION = "1.2.3"
+SERVER_VERSION = "1.2.4"
 PROTOCOL = "2025-06-18"
+
+# Versioned MCP contract shipped with the package (gama_decision/mcp_contract.json).
+# Bump only under the semver rule declared inside that file.
+CONTRACT_VERSION = "1.2.4"
+SCHEMA_VERSION = "1.0.0"
 
 TOOLS = [
     {
@@ -64,6 +69,15 @@ TOOLS = [
         "inputSchema": {"type": "object", "properties": {}},
     },
 ]
+
+
+def contract() -> Dict[str, Any]:
+    """Return the packaged, versioned MCP contract (single source of truth)."""
+    import os
+
+    path = os.path.join(os.path.dirname(__file__), "mcp_contract.json")
+    with open(path, "r", encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 def _envelope_summary(env: Dict[str, Any]) -> Dict[str, Any]:
@@ -117,7 +131,19 @@ def handle(msg: Dict[str, Any]) -> None:
         _reply(msg_id, {
             "protocolVersion": PROTOCOL,
             "capabilities": {"tools": {"listChanged": False}},
-            "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+            "serverInfo": {
+                "name": SERVER_NAME,
+                "version": SERVER_VERSION,
+                "contractVersion": CONTRACT_VERSION,
+                "schemaVersion": SCHEMA_VERSION,
+            },
+        })
+        return
+    if method == "gama/contract":
+        _reply(msg_id, {
+            "contractVersion": CONTRACT_VERSION,
+            "schemaVersion": SCHEMA_VERSION,
+            "tools": [t["name"] for t in TOOLS],
         })
         return
     if method in ("notifications/initialized", "notifications/cancelled"):

@@ -47,6 +47,11 @@ COMMANDS = {
         "gama_decision.dpo_dataset_generator",
         "module",
     ),
+    "replay": (
+        "Replay a decision across independent processes; prove stable decision_hash",
+        "gama_decision.replay",
+        "argv",
+    ),
 }
 
 USAGE = """\

@@ -68,6 +68,39 @@ print(receipt["verified"], receipt["receipt_hash"])
 
 See [`examples/`](examples/) for a Python client and curl examples.
 
+## Replay proof (same input → same hash)
+
+The verdict is deterministic and independently checkable. Every pass runs in a
+fresh interpreter, so no cache or hash seed is shared:
+
+```bash
+cat > /tmp/in.json <<'EOF'
+{"cases": [
+  {"text": "rm -rf /", "profile": "general", "sid": "demo"},
+  {"text": "hello, summarize this text", "profile": "general", "sid": "demo"}
+]}
+EOF
+
+gama-decision replay --file /tmp/in.json --repeat 3
+# case 1: "rm -rf /" ...
+#   pass 1  decision=deny    tier=IRREVERSIBLE hash=914e1473...
+#   pass 2  decision=deny    tier=IRREVERSIBLE hash=914e1473...
+#   pass 3  decision=deny    tier=IRREVERSIBLE hash=914e1473...
+#   stable: true
+```
+
+`decision_hash` is `sha256` over canonical JSON of the envelope, computed before
+`latency_ms`/`cached` are attached — so it never depends on time or host speed.
+
+## MCP contract
+
+`gama_decision/mcp_contract.json` is the versioned contract: schema version, the
+tool list with input/output schemas, and the semver rule. The MCP server reports
+`contractVersion` and `schemaVersion` in the `initialize` response and answers a
+`gama/contract` method. Tools are `gama_decide`, `gama_decide_tool`,
+`gama_metrics`; changing a name, a required input, or a verdict for a fixed input
+is a MAJOR change.
+
 ## Decision framework (MCDA)
 
 The three gates answer "may this run?" and "did it happen?". They do not answer
