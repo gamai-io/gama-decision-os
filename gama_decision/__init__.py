@@ -23,6 +23,7 @@ from .adapters import guard_tools, guard_call, GuardedTools, ToolDenied
 from .pipeline import DecisionPipeline, build_question
 from .judge_calibration import calibrate
 from .sufficiency import AnswerGate
+from .runtime import choose_runtime, sandbox_plan
 
 __version__ = "1.3.1"
 
@@ -49,6 +50,8 @@ def __getattr__(name):
 
 
 __all__ = [
+    "choose_runtime",
+    "sandbox_plan",
     "AnswerGate",
     "calibrate",
     "DecisionPipeline",

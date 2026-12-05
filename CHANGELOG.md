@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 — 2026-12-05
+
+- `runtime`: the sandbox tier names a runtime from the measured table (bare, runc, gVisor,
+  Firecracker) with cost in ms, alternatives, and `--check` for what is installed on the
+  host. `sandbox_plan()` wraps the pick in a receipt. 9 tests.
+
+
 ## 1.7.0 — 2026-12-05
 
 - `AnswerGate`: answer / clarify / abstain from a sufficiency probability, with a receipt

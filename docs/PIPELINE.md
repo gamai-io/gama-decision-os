@@ -83,3 +83,12 @@ gate.check("What is the notice period?", candidates=[passage1, passage2])
 The receipt holds the question, the action, the probability, the thresholds and a
 SHA-256 of every passage used, so the decision can be re-read later without
 re-running retrieval. CLI: `gama-decision sufficiency check --question ... --candidate ... --p 0.9`.
+
+## The sandbox tier names a runtime
+
+`decision: sandbox` is only actionable if the caller knows where the action runs and what
+that costs. `choose_runtime({"irreversible": True})` returns `firecracker` (2.37 ms with the
+measured table), `{"untrusted": True}` returns gVisor or Firecracker, and a benign task
+returns the cheapest sufficient runtime. `sandbox_plan(decision, task)` wraps the pick in a
+receipt. `python3 -m gama_decision.runtime --check` reports which runtimes are actually
+installed on the host, so the table is never confused with the machine.

@@ -47,6 +47,11 @@ COMMANDS = {
         "gama_decision.dpo_dataset_generator",
         "module",
     ),
+    "runtime": (
+        "Pick a sandbox runtime from the measured table (runc/gVisor/Firecracker)",
+        "gama_decision.runtime",
+        "sysargv",
+    ),
     "sufficiency": (
         "Answer / clarify / abstain from a sufficiency probability",
         "gama_decision.sufficiency_cli",

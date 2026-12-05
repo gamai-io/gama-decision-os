@@ -25,7 +25,7 @@ PROTOCOL = "2025-06-18"
 
 # Versioned MCP contract shipped with the package (gama_decision/mcp_contract.json).
 # Bump only under the semver rule declared inside that file.
-CONTRACT_VERSION = "1.7.0"
+CONTRACT_VERSION = "1.8.0"
 SCHEMA_VERSION = "1.0.0"
 
 TOOLS = [
