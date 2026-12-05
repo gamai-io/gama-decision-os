@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 — 2026-12-05
+
+- `gama-decision bench-mcp`: latency of the real stdio MCP path (p50 0.467 ms, p95 1.332 ms,
+  1,423 calls/s on one 8-vCPU host). 225 tests.
+
+
 ## 1.3.0 — 2026-12-05
 
 - `Policy.policy_hash` (canonical policy content) and `bound_hash = sha256(decision_hash:policy_hash)`.

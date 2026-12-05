@@ -84,3 +84,14 @@ python3 -m gama_decision.bench --n 10000 --out perf.json
 entry and re-checks every chain link). On this host, a 10.5 MB segment with
 35,112 entries verifies in **0.87 s** (≈0.025 ms/line, measured). That is an
 audit-time cost, not a per-decision cost.
+
+## MCP path (stdio), measured 2026-12-05
+
+`python3 -m gama_decision.bench_mcp --n 300` — one `tools/call` per request, unique inputs:
+
+| transport | p50 | p95 | p99 | max | calls/s |
+|---|---:|---:|---:|---:|---:|
+| stdio JSON-RPC | 0.467 ms | 1.332 ms | 2.106 ms | 39.04 ms | 1,423 |
+
+The in-process gate is 0.116 ms p50; the extra ~0.35 ms is the pipe, JSON encode/decode and one
+process round trip. `max` is a scheduler outlier, not steady state.

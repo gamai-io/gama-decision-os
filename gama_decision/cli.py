@@ -57,6 +57,11 @@ COMMANDS = {
         "gama_decision.log_cli",
         "argv",
     ),
+    "bench-mcp": (
+        "Latency of the MCP path over a real stdio server (p50/p95/p99)",
+        "gama_decision.bench_mcp",
+        "argv",
+    ),
     "bench": (
         "Latency benchmark for the L0 gate (p50/p95/p99, no LLM calls)",
         "gama_decision.bench",
