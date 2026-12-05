@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.1 — 2026-12-05
+
+- Fix packaging: `cryptography>=41` is declared (the witness module imports it at package
+  import, so a clean install without it failed). Reported from a second host on Python 3.10.
+
+
 ## 1.12.0 — 2026-12-05
 
 - Witness countersignatures: a second key signs the envelope hash without changing it;

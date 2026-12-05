@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gama-decision-os"
-version = "1.12.0"
+version = "1.12.1"
 description = "Open-core three-gate decision runtime for autonomous agents: pre-action risk, tool gating, and evidence receipts."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -26,7 +26,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-dependencies = ["pyyaml>=6"]
+dependencies = ["pyyaml>=6", "cryptography>=41"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
