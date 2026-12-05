@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.1 — 2026-12-05
+
+- Witness endpoint accepts chunked request bodies (a proxy sent `Transfer-Encoding: chunked`
+  without Content-Length, which closed the connection before the handler could answer).
+  Test added; found while deploying behind Cloudflare.
+
+
 ## 1.14.0 — 2026-12-05
 
 - `witness_server`: a public endpoint (stdlib HTTP) that signs a receipt hash and keeps a

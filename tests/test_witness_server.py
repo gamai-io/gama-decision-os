@@ -82,3 +82,20 @@ def test_unknown_path_404(server):
         assert e.code == 404
         return
     raise AssertionError("expected 404")
+
+
+def test_chunked_post_is_accepted(server):
+    """Proxies (Cloudflare) may send chunked bodies without Content-Length."""
+    import http.client
+    base, _, _ = server
+    host_port = base.replace("http://", "")
+    conn = http.client.HTTPConnection(host_port, timeout=10)
+    body = json.dumps({"receipt_hash": "d" * 64}).encode()
+    conn.putrequest("POST", "/witness")
+    conn.putheader("content-type", "application/json")
+    conn.putheader("transfer-encoding", "chunked")
+    conn.endheaders()
+    conn.send(b"%x\r\n" % len(body) + body + b"\r\n0\r\n\r\n")
+    resp = conn.getresponse()
+    data = json.loads(resp.read())
+    assert resp.status == 200 and data["ok"] is True

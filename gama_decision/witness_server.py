@@ -85,6 +85,34 @@ def make_handler(state: State):
         def log_message(self, fmt, *args):  # keep the journal quiet
             return
 
+        def _read_body(self):
+            """Content-Length or chunked (proxies use chunked for POST)."""
+            te = (self.headers.get("transfer-encoding") or "").lower()
+            if "chunked" in te:
+                chunks, total = [], 0
+                while True:
+                    line = self.rfile.readline(1024).strip()
+                    try:
+                        size = int(line.split(b";")[0], 16)
+                    except ValueError:
+                        return None
+                    if size == 0:
+                        self.rfile.readline(1024)
+                        break
+                    total += size
+                    if total > MAX_BODY:
+                        return None
+                    chunks.append(self.rfile.read(size))
+                    self.rfile.readline(1024)
+                return b"".join(chunks)
+            try:
+                length = int(self.headers.get("content-length") or 0)
+            except ValueError:
+                return None
+            if length <= 0 or length > MAX_BODY:
+                return None
+            return self.rfile.read(length)
+
         def do_GET(self):
             if self.path.startswith("/health"):
                 self._send(200, {"ok": True, "key_id": state.key_id, "witnessed": state.count,
@@ -107,15 +135,12 @@ def make_handler(state: State):
             if not state.allowed(addr):
                 self._send(429, {"ok": False, "err": "rate_limited"})
                 return
-            try:
-                length = int(self.headers.get("content-length") or 0)
-            except ValueError:
-                length = 0
-            if length <= 0 or length > MAX_BODY:
+            body = self._read_body()
+            if body is None:
                 self._send(400, {"ok": False, "err": "bad_length"})
                 return
             try:
-                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                payload = json.loads(body.decode("utf-8"))
             except Exception:
                 self._send(400, {"ok": False, "err": "bad_json"})
                 return
