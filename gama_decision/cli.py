@@ -47,6 +47,11 @@ COMMANDS = {
         "gama_decision.dpo_dataset_generator",
         "module",
     ),
+    "receipt": (
+        "Receipts: verify a receipt offline, or walk a chain",
+        "gama_decision.receipt_cli",
+        "argv",
+    ),
     "policy": (
         "Policy in a file: validate, or evaluate one tool call",
         "gama_decision.policy_cli",

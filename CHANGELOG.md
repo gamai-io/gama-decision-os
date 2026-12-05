@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.1 — 2026-12-05
+
+- Receipts are now chained (`prev_receipt`) and can be signed with an HMAC key
+  (`GAMA_RECEIPT_KEY`); verification fails closed when a signature is present but no key
+  is supplied.
+- `gama-decision receipt verify <file>` and `receipt chain <file>` — offline, no network,
+  no judge. 16 pipeline tests.
+
+
 ## 1.4.0 — 2026-12-05
 
 - `DecisionPipeline`: retrieve -> judge -> decide -> receipt. A judge (Jev or any model

@@ -110,3 +110,24 @@ def test_log_entry_written(tmp_path):
     pipe.decide("fs.read", {"path": "/x"}, context="read")
     lines = [json.loads(l) for l in log.read_text().splitlines() if l.strip()]
     assert lines and lines[0]["decision"] in ("allow", "ask", "deny", "sandbox")
+
+
+def test_receipt_is_signed_when_key_given(tmp_path):
+    key = b"k" * 32
+    pipe = DecisionPipeline(policy=policy(tmp_path), judge=lambda t: {"p": 0.9, "model": "jev"}, key=key)
+    out = pipe.decide("fs.read", {"path": "/x"})
+    assert out["sig"] and pipe.verify(out, key=key)
+    assert pipe.verify(out, key=b"w" * 32) is False
+
+
+def test_receipt_chain_links_previous(tmp_path):
+    pipe = DecisionPipeline(policy=policy(tmp_path), judge=lambda t: {"p": 0.9, "model": "jev"})
+    a = pipe.decide("fs.read", {"path": "/a"})
+    b = pipe.decide("fs.read", {"path": "/b"})
+    assert b["prev_receipt"] == a["receipt_hash"]
+
+
+def test_unsigned_receipt_verifies_without_key(tmp_path):
+    pipe = DecisionPipeline(policy=policy(tmp_path), judge=lambda t: {"p": 0.9, "model": "jev"})
+    out = pipe.decide("fs.read", {"path": "/x"})
+    assert "sig" not in out and pipe.verify(out) is True

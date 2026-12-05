@@ -21,6 +21,7 @@ verifier can recompute it without calling the judge again.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 from typing import Any, Callable, Dict, Iterable, List, Optional
@@ -68,7 +69,8 @@ class DecisionPipeline:
 
     def __init__(self, policy: Optional[Any] = None, judge: Optional[Callable[[str], Any]] = None,
                  allow_at: float = 0.80, deny_below: float = 0.20,
-                 log_path: Optional[str] = None, profile: str = "general"):
+                 log_path: Optional[str] = None, profile: str = "general",
+                 key: Optional[bytes] = None, chain: bool = True):
         if not 0.0 <= deny_below <= allow_at <= 1.0:
             raise ValueError("thresholds must satisfy 0 <= deny_below <= allow_at <= 1")
         self.policy = policy
@@ -77,6 +79,9 @@ class DecisionPipeline:
         self.deny_below = deny_below
         self.log_path = log_path
         self.profile = profile
+        self.key = key or (os.environ.get("GAMA_RECEIPT_KEY") or "").encode() or None
+        self.chain = chain
+        self._prev: Optional[str] = None
 
     def _judge_decision(self, p: float) -> str:
         if p < self.deny_below:
@@ -115,7 +120,12 @@ class DecisionPipeline:
             "thresholds": {"allow_at": self.allow_at, "deny_below": self.deny_below},
             "tier": base.get("tier"),
         }
+        if self.chain:
+            receipt["prev_receipt"] = self._prev
         receipt["receipt_hash"] = hashlib.sha256(_canon(receipt).encode("utf-8")).hexdigest()
+        if self.key:
+            receipt["sig"] = hmac.new(self.key, receipt["receipt_hash"].encode(), hashlib.sha256).hexdigest()
+        self._prev = receipt["receipt_hash"]
 
         if self.log_path:
             try:
@@ -127,7 +137,21 @@ class DecisionPipeline:
                 pass
         return receipt
 
-    def verify(self, receipt: Dict[str, Any]) -> bool:
-        """Recompute receipt_hash without calling the judge. True when nothing moved."""
-        body = {k: v for k, v in receipt.items() if k != "receipt_hash"}
-        return hashlib.sha256(_canon(body).encode("utf-8")).hexdigest() == receipt.get("receipt_hash")
+    def verify(self, receipt: Dict[str, Any], key: Optional[bytes] = None) -> bool:
+        """Recompute receipt_hash without calling the judge.
+
+        When the receipt carries ``sig``, the HMAC is checked too; when it carries
+        ``prev_receipt``, the caller can walk the chain by passing the previous
+        receipt's hash. Nothing here needs the judge or the network.
+        """
+        body = {k: v for k, v in receipt.items() if k not in ("receipt_hash", "sig")}
+        ok = hashlib.sha256(_canon(body).encode("utf-8")).hexdigest() == receipt.get("receipt_hash")
+        if not ok:
+            return False
+        k = key or self.key
+        if receipt.get("sig"):
+            if not k:
+                return False
+            want = hmac.new(k, receipt["receipt_hash"].encode(), hashlib.sha256).hexdigest()
+            return hmac.compare_digest(want, receipt["sig"])
+        return True
