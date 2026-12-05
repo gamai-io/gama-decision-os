@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0 — 2026-12-05
+
+- `witness_server`: a public endpoint (stdlib HTTP) that signs a receipt hash and keeps a
+  log. `POST /witness`, `GET /log`, `GET /health`; rate limited, body capped, and it never
+  vouches for content — only that the hash existed at that time under that key. 6 tests.
+
+
 ## 1.13.0 — 2026-12-05
 
 - `DecisionMemory`: closest past decisions from a JSONL log, two rankings fused with RRF,
