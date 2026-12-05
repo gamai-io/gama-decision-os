@@ -29,7 +29,7 @@ from .tier_router import route as route_sandbox, run_routed
 from .receipt_compat import wrap as wrap_receipt, verify as verify_envelope
 from .witness import countersign, verify_witnesses, generate_key
 
-__version__ = "1.3.1"
+__version__ = "1.12.2"
 
 # MCDA is exported lazily so `python -m gama_decision.mcda` does not import the
 # module twice (which makes runpy emit a RuntimeWarning).

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.2 — 2026-12-05
+
+- Fix `__version__`: the code reported 1.3.1 while the package shipped 1.12.x (a version bump
+  chain missed the constant). A test now compares `__version__` with pyproject on every run.
+
+
 ## 1.12.1 — 2026-12-05
 
 - Fix packaging: `cryptography>=41` is declared (the witness module imports it at package
