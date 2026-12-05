@@ -99,3 +99,19 @@ because the hash they signed no longer matches.
 
 This is the piece Tracekit lists as missing ("no public witness is running yet"): the
 mechanism exists here, and a public witness is just a node with a key and a log.
+
+## The public witness
+
+`https://gamai.io/witness` runs the endpoint above with its own key (`key_id 735f7461968401ef`).
+
+```bash
+curl -s -X POST https://gamai.io/witness -H 'content-type: application/json' \
+  -d '{"receipt_hash":"<64 hex>"}'
+# {"ok":true,"witness":{"identity":"gama-witness-oracle","key_id":"...","public_key":"...","sig":"...","at":"..."}}
+curl -s https://gamai.io/witness/health
+curl -s 'https://gamai.io/witness/log?limit=20'
+```
+
+It signs the hash you send and keeps a log; it does not vouch for the content. Send a
+`User-Agent` header — the edge rejects requests without one (a bare `python-urllib`
+request gets 403 before it reaches the service).
