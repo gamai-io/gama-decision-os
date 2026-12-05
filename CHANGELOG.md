@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.0 — 2026-12-05
+
+- Witness countersignatures: a second key signs the envelope hash without changing it;
+  `verify_witnesses` checks every signature, and a one-byte change to the subject breaks
+  all of them. CLI `gama-decision receipt witness --key/--identity/--log/--verify`.
+  8 tests.
+
+
 ## 1.11.0 — 2026-12-05
 
 - `gamai.receipt/1`: one envelope for decision, effect, sufficiency, sandbox and mandate

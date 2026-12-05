@@ -3,7 +3,7 @@
   "name": "io.github.gamai-io/gama-decision-os",
   "title": "GAMA Decision OS",
   "description": "Decide before acting: allow/sandbox/ask/deny verdict with a decision hash, under 5 ms, no LLM call.",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "repository": {
     "url": "https://github.com/gamai-io/gama-decision-os",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "pypi",
       "identifier": "gama-decision-os",
-      "version": "1.11.0",
+      "version": "1.12.0",
       "transport": {
         "type": "stdio"
       },

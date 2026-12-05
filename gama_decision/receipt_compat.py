@@ -78,7 +78,7 @@ def wrap(receipt: Dict[str, Any], kind: Optional[str] = None) -> Dict[str, Any]:
         datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     env["receipt_hash"] = hashlib.sha256(
-        _canon({k: v for k, v in env.items() if k not in ("receipt_hash", "sig")}).encode()).hexdigest()
+        _canon({k: v for k, v in env.items() if k not in ("receipt_hash", "sig", "witnesses")}).encode()).hexdigest()
     return env
 
 
@@ -86,7 +86,7 @@ def verify(env: Dict[str, Any], public_key: Optional[str] = None) -> bool:
     """Recompute the envelope hash; when a public key is given, check the signature too."""
     if not isinstance(env, dict) or env.get("schema") != SCHEMA:
         return False
-    body = {k: v for k, v in env.items() if k not in ("receipt_hash", "sig")}
+    body = {k: v for k, v in env.items() if k not in ("receipt_hash", "sig", "witnesses")}
     if hashlib.sha256(_canon(body).encode("utf-8")).hexdigest() != env.get("receipt_hash"):
         return False
     sig = env.get("sig")

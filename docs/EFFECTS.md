@@ -82,3 +82,20 @@ reads one shape; an old verifier still reads the original fields.
 
 The envelope hash excludes `sig`, so the signature can be added after the hash is
 computed — that is what lets a second party sign an envelope someone else produced.
+
+## Witness: a second party confirms the receipt existed
+
+```bash
+gama-decision receipt witness env.json --generate-key witness.key
+gama-decision receipt witness env.json --key witness.key --identity node-b --log witness.jsonl
+gama-decision receipt witness env.json --verify
+# {"ok": true, "checked": 1, "witnesses": 1}
+```
+
+The envelope hash excludes `sig` and `witnesses`, so a witness signs the same hash the
+producer computed and nothing else changes. Two witnesses can sign in any order; the hash
+stays the same. Changing one byte of the subject invalidates every witness signature,
+because the hash they signed no longer matches.
+
+This is the piece Tracekit lists as missing ("no public witness is running yet"): the
+mechanism exists here, and a public witness is just a node with a key and a log.

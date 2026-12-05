@@ -8,6 +8,7 @@ import sys
 
 from .pipeline import DecisionPipeline
 from .receipt_compat import main as compat_main
+from .witness import main as witness_main
 
 
 def _load(path):
@@ -52,6 +53,16 @@ def main(argv=None) -> int:
     w = sub.add_parser("wrap", help="put receipts into the gamai.receipt/1 envelope")
     w.add_argument("path"); w.add_argument("--kind"); w.add_argument("--check", action="store_true")
     w.set_defaults(fn=lambda a: compat_main(([a.path] + (["--kind", a.kind] if a.kind else []) + (["--check"] if a.check else []))))
+
+    ws = sub.add_parser("witness", help="countersign an envelope, or verify witnesses")
+    ws.add_argument("path"); ws.add_argument("--key"); ws.add_argument("--identity")
+    ws.add_argument("--log"); ws.add_argument("--verify", action="store_true")
+    ws.add_argument("--generate-key", metavar="PATH")
+    ws.set_defaults(fn=lambda a: witness_main(([a.path] + (["--key", a.key] if a.key else [])
+                                              + (["--identity", a.identity] if a.identity else [])
+                                              + (["--log", a.log] if a.log else [])
+                                              + (["--verify"] if a.verify else [])
+                                              + (["--generate-key", a.generate_key] if a.generate_key else []))))
 
     c = sub.add_parser("chain", help="verify a list of receipts and their prev_receipt links")
     c.add_argument("path"); c.add_argument("--key")
