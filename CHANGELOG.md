@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 — 2026-12-05
+
+- `gama_decision.judge_calibration`: ECE, Brier, reliability table and a verdict on whether
+  a threshold is defensible (needs ≥50 cases, ≥3 distinct probabilities, ECE ≤ limit).
+- CLI `gama-decision judge-calibration data.jsonl`. 9 tests.
+
+
 ## 1.5.0 — 2026-12-05
 
 - Signed policies: Ed25519 signature over the canonical policy, sidecar with public key and

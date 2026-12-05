@@ -47,6 +47,11 @@ COMMANDS = {
         "gama_decision.dpo_dataset_generator",
         "module",
     ),
+    "judge-calibration": (
+        "ECE/Brier of a judge before you trust its threshold",
+        "gama_decision.judge_calibration",
+        "argv",
+    ),
     "receipt": (
         "Receipts: verify a receipt offline, or walk a chain",
         "gama_decision.receipt_cli",

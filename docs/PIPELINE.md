@@ -50,3 +50,15 @@ Changing any field — the decision, the probability, the thresholds — changes
 - It does not train or host a judge. Any callable returning `{"p": ...}` works.
 - It does not prove the judge is well calibrated. Measure that separately (ECE/Brier
   are in this package) before trusting a threshold.
+
+## Before you trust a threshold: measure the judge
+
+```bash
+python3 -m gama_decision.judge_calibration data.jsonl
+# {"ece":0.041,"brier":0.122,"n":500,"trustworthy":true,"verdict":"thresholds are defensible..."}
+```
+
+`data.jsonl` is one line per judged case: `{"p": 0.83, "y": 1}`. The report refuses a
+threshold when there are fewer than 50 cases, when probabilities collapse into one value,
+or when ECE exceeds the limit. A judge that says 0.95 and is right 60% of the time gets
+`trustworthy: false` — no threshold on top of that number is meaningful.
