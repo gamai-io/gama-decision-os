@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gama-decision-os"
-version = "1.2.5"
+version = "1.2.8"
 description = "Open-core three-gate decision runtime for autonomous agents: pre-action risk, tool gating, and evidence receipts."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -26,7 +26,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-dependencies = []
+dependencies = ["pyyaml>=6"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
@@ -44,7 +44,7 @@ Issues = "https://github.com/gamai-io/gama-decision-os/issues"
 Changelog = "https://github.com/gamai-io/gama-decision-os/releases"
 
 [tool.setuptools]
-packages = ["gama_decision"]
+packages = ["gama_decision", "gama_decision.adapters"]
 
 [tool.setuptools.package-data]
 gama_decision = ["mcp_contract.json"]

@@ -20,12 +20,12 @@ from typing import Any, Dict
 from .decision_l0 import decide_request, decide_tool, status as metrics
 
 SERVER_NAME = "gama-decision-os"
-SERVER_VERSION = "1.2.4"
+SERVER_VERSION = "1.2.8"
 PROTOCOL = "2025-06-18"
 
 # Versioned MCP contract shipped with the package (gama_decision/mcp_contract.json).
 # Bump only under the semver rule declared inside that file.
-CONTRACT_VERSION = "1.2.4"
+CONTRACT_VERSION = "1.2.8"
 SCHEMA_VERSION = "1.0.0"
 
 TOOLS = [

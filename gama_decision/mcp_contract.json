@@ -1,7 +1,7 @@
 {
   "contract": "gama-decision-os/mcp",
   "schemaVersion": "1.0.0",
-  "contractVersion": "1.2.4",
+  "contractVersion": "1.2.8",
   "server": {
     "name": "gama-decision-os",
     "protocolVersion": "2025-06-18",
@@ -17,7 +17,11 @@
   },
   "determinism": {
     "hash": "sha256 over canonical JSON (sort_keys=true, ensure_ascii=false) of the decision envelope, computed before latency_ms/cached are added",
-    "excludes": ["latency_ms", "cached", "timestamps"],
+    "excludes": [
+      "latency_ms",
+      "cached",
+      "timestamps"
+    ],
     "replayCommand": "gama-decision replay --file <input.json> --repeat <n>"
   },
   "tools": [
@@ -27,34 +31,103 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "text": {"type": "string", "description": "the user request or agent goal"},
-          "profile": {"type": "string", "default": "general", "enum": ["general", "full"]},
-          "sid": {"type": "string", "default": "default", "description": "session id for cache scoping"}
+          "text": {
+            "type": "string",
+            "description": "the user request or agent goal"
+          },
+          "profile": {
+            "type": "string",
+            "default": "general",
+            "enum": [
+              "general",
+              "full"
+            ]
+          },
+          "sid": {
+            "type": "string",
+            "default": "default",
+            "description": "session id for cache scoping"
+          }
         },
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "additionalProperties": false
       },
       "outputSchema": {
         "type": "object",
-        "required": ["decision", "decision_hash", "ok"],
+        "required": [
+          "decision",
+          "decision_hash",
+          "ok"
+        ],
         "properties": {
-          "ok": {"type": "boolean"},
-          "decision": {"type": "string", "enum": ["allow", "sandbox", "ask", "deny"]},
-          "tier": {"type": "string"},
-          "risk": {"type": "number"},
-          "risk_level": {"type": "string", "enum": ["low", "medium", "high"]},
-          "confidence": {"type": "number"},
-          "decision_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-          "rule_id": {"type": ["string", "null"]},
-          "latency_ms": {"type": "number"},
-          "intent": {"type": "string"},
-          "domain": {"type": "string"},
-          "complexity": {"type": "string"},
-          "model_pick": {"type": "string"},
-          "expected_evidence_spec": {"type": "object"},
-          "abstained": {"type": "array"},
-          "cached": {"type": "boolean"},
-          "engine_hint": {"type": "string"}
+          "ok": {
+            "type": "boolean"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "sandbox",
+              "ask",
+              "deny"
+            ]
+          },
+          "tier": {
+            "type": "string"
+          },
+          "risk": {
+            "type": "number"
+          },
+          "risk_level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "decision_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "rule_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latency_ms": {
+            "type": "number"
+          },
+          "intent": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "complexity": {
+            "type": "string"
+          },
+          "model_pick": {
+            "type": "string"
+          },
+          "expected_evidence_spec": {
+            "type": "object"
+          },
+          "abstained": {
+            "type": "array"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "engine_hint": {
+            "type": "string"
+          }
         }
       },
       "stable": true
@@ -65,23 +138,55 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "tool": {"type": "string", "description": "tool name, e.g. shell, sql, write"},
-          "args": {"type": "object", "description": "arguments that will be executed"},
-          "user_text": {"type": "string", "description": "the request that authorised the call"}
+          "tool": {
+            "type": "string",
+            "description": "tool name, e.g. shell, sql, write"
+          },
+          "args": {
+            "type": "object",
+            "description": "arguments that will be executed"
+          },
+          "user_text": {
+            "type": "string",
+            "description": "the request that authorised the call"
+          }
         },
-        "required": ["tool"],
+        "required": [
+          "tool"
+        ],
         "additionalProperties": false
       },
       "outputSchema": {
         "type": "object",
-        "required": ["decision"],
+        "required": [
+          "decision"
+        ],
         "properties": {
-          "tool": {"type": "string"},
-          "decision": {"type": "string", "enum": ["allow", "sandbox", "ask", "deny"]},
-          "reason": {"type": "string"},
-          "decision_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-          "parent_decision_hash": {"type": "string"},
-          "latency_ms": {"type": "number"}
+          "tool": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "sandbox",
+              "ask",
+              "deny"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "decision_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "parent_decision_hash": {
+            "type": "string"
+          },
+          "latency_ms": {
+            "type": "number"
+          }
         }
       },
       "stable": true
@@ -89,13 +194,25 @@
     {
       "name": "gama_metrics",
       "description": "Counters for the decision gate: calls, cache hits, escalations, latency.",
-      "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false},
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
       "outputSchema": {
         "type": "object",
-        "required": ["ok", "metrics"],
+        "required": [
+          "ok",
+          "metrics"
+        ],
         "properties": {
-          "ok": {"type": "boolean"},
-          "metrics": {"type": "object"}
+          "ok": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "object"
+          }
         }
       },
       "stable": true
