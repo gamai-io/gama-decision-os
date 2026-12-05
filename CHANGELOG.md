@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 — 2026-12-05
+
+- Effect probe: `FileProbe`, `SQLiteProbe`, `ChainProbe` and `run_probed()` capture state
+  before and after an action and decide whether the observed diff stays inside the mandate.
+  Receipt carries `within`, `violations`, `coverage` and a hash. 10 tests.
+
+
 ## 1.8.0 — 2026-12-05
 
 - `runtime`: the sandbox tier names a runtime from the measured table (bare, runc, gVisor,

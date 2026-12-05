@@ -24,6 +24,7 @@ from .pipeline import DecisionPipeline, build_question
 from .judge_calibration import calibrate
 from .sufficiency import AnswerGate
 from .runtime import choose_runtime, sandbox_plan
+from .effect_probe import FileProbe, SQLiteProbe, ChainProbe, run_probed, verify_receipt
 
 __version__ = "1.3.1"
 
@@ -50,6 +51,11 @@ def __getattr__(name):
 
 
 __all__ = [
+    "FileProbe",
+    "SQLiteProbe",
+    "ChainProbe",
+    "run_probed",
+    "verify_receipt",
     "choose_runtime",
     "sandbox_plan",
     "AnswerGate",
