@@ -21,7 +21,7 @@ from .policy import Policy, PolicyError, evaluate_with_policy, load_policy, pars
 from .decision_log import DecisionLog, log_decision, read_entries, verify_log
 from .adapters import guard_tools, guard_call, GuardedTools, ToolDenied
 
-__version__ = "1.2.8"
+__version__ = "1.3.0"
 
 # MCDA is exported lazily so `python -m gama_decision.mcda` does not import the
 # module twice (which makes runpy emit a RuntimeWarning).

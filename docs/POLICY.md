@@ -79,8 +79,10 @@ gate permissive. It can, for example, ask for approval on large payments even
 though L0 would allow the tool.
 
 The returned dict is the L0 result plus `l0_decision`, `policy`,
-`policy_rule_id`, `policy_version`, `tightened`, a fresh `decision_hash` for
-the final decision, and `l0_decision_hash` for traceability.
+`policy_rule_id`, `policy_version`, `tightened`, `policy_hash`, and `bound_hash`
+= sha256(`decision_hash` + ":" + `policy_hash`). The L0 `decision_hash` is not
+rewritten: it identifies the gate result, `bound_hash` identifies the pair
+(gate result, policy). Changing one rule changes `bound_hash` only.
 
 ## Examples
 

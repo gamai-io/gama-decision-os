@@ -266,7 +266,10 @@ safe_tools.call("payments.send", {"amount": 5000}) # raises ToolDenied with the 
 ```
 
 Every decision can be written to an append-only JSONL log whose entries are hash-chained;
-`gama-decision log verify <file>` names the first line that was altered. Measured on one
+`gama-decision log verify <file>` names the first line that was altered, and
+`gama-decision log replay <file>` re-runs the recorded requests and reports any
+divergence. A policy carries its own `policy_hash`; `bound_hash = sha256(decision_hash:policy_hash)`
+changes when a rule changes while the L0 `decision_hash` stays the same. Measured on one
 8-vCPU host, 10,000 unique inputs: `decide_request` p50 0.12 ms, p95 0.26 ms; `decide_tool`
 p50 0.011 ms; 1,000 policy rules evaluate in 0.56 ms.
 

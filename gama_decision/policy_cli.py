@@ -49,6 +49,19 @@ def _cmd_eval(args) -> int:
     return 0
 
 
+def _cmd_hash(args) -> int:
+    try:
+        p = load_policy(args.file)
+    except PolicyError as exc:
+        print(json.dumps({"ok": False, "file": args.file, "error": str(exc)}, ensure_ascii=False))
+        return 2
+    print(json.dumps({
+        "policy_hash": p.policy_hash,
+        "rules": len(p.rules),
+    }, ensure_ascii=False))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="gama-decision policy")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -62,6 +75,10 @@ def main(argv=None) -> int:
     e.add_argument("--tool", required=True)
     e.add_argument("--args", default="{}", help="JSON object with the call arguments")
     e.set_defaults(fn=_cmd_eval)
+
+    h = sub.add_parser("hash", help="print the canonical content hash of a policy")
+    h.add_argument("file")
+    h.set_defaults(fn=_cmd_hash)
 
     a = ap.parse_args(argv)
     return a.fn(a)

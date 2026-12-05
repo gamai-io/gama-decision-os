@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 — 2026-12-05
+
+- `Policy.policy_hash` (canonical policy content) and `bound_hash = sha256(decision_hash:policy_hash)`.
+  The L0 `decision_hash` is unchanged; only `bound_hash` moves when a rule changes.
+- `gama-decision policy hash <file>`.
+- `gama-decision log replay <file> [--policy]`: re-runs logged requests, reports divergence,
+  exit 1 when any. `log_decision(store_text=True)` is required for replay and is documented as sensitive.
+- 221 tests, 1 skipped.
+
+
 ## 1.2.5 — 2026-12-05
 
 - Policy in a file (`gama_decision/policy.py`): allow/ask/sandbox/deny rules, first match wins,

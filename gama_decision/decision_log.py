@@ -53,6 +53,7 @@ __all__ = [
     "canonical_json",
     "entry_hash",
     "log_decision",
+    "replay_log",
     "verify_log",
     "read_entries",
 ]
@@ -88,6 +89,10 @@ _SAFE_FIELDS = (
     "route",
     "latency_ms",
     "policy_version",
+    "policy_hash",
+    "bound_hash",
+    "profile",
+    "decision_source",
     "requires_escalation",
     "sandbox_recommended",
 )
@@ -262,12 +267,25 @@ def log_decision(
     tool: Optional[str] = None,
     args_hash: Optional[str] = None,
     path: Optional[Any] = None,
+    policy_hash: Optional[str] = None,
+    replay_input: Optional[str] = None,
+    store_text: bool = False,
 ) -> Dict[str, Any]:
     """Persist one L0 envelope as an audit line and return the sealed entry.
 
     Only whitelisted, non-sensitive fields are copied. Raw tool arguments are
     never written: if you need to prove *which* arguments were used, pass
     ``args_hash = sha256(canonical_json(args))``.
+
+    ``policy_hash`` (or ``env["policy_hash"]``) is recorded together with
+    ``bound_hash = sha256(f"{decision_hash}:{policy_hash}")`` when both hashes
+    are available, so a policy can be bound to an already published decision
+    without touching ``decision_hash``.
+
+    **Sensitive:** ``replay_input`` is the raw request text. Only its SHA-256 is
+    stored by default (``store_text=False``). Set ``store_text=True`` to also
+    write the plaintext ``text`` field; that makes the log replayable but the
+    text is then readable by anyone who can read the JSONL file.
     """
     if not isinstance(env, Mapping):
         raise TypeError("env must be a mapping (DecisionEnvelope)")
@@ -293,6 +311,23 @@ def log_decision(
     if args_hash is not None:
         entry["args_sha256"] = str(args_hash)
 
+    bound = policy_hash if policy_hash is not None else env.get("policy_hash")
+    if bound is not None:
+        entry["policy_hash"] = str(bound)
+        existing = env.get("bound_hash")
+        if existing is not None:
+            entry["bound_hash"] = str(existing)
+        elif entry.get("decision_hash"):
+            entry["bound_hash"] = _sha256_text(
+                "%s:%s" % (entry["decision_hash"], entry["policy_hash"])
+            )
+
+    if replay_input is not None:
+        text = str(replay_input)
+        entry["text_sha256"] = _sha256_text(text)
+        if store_text:
+            entry["text"] = text
+
     return DecisionLog(path).write(entry)
 
 
@@ -308,6 +343,145 @@ def _segments(path: str) -> List[str]:
     if os.path.exists(path) or not segments:
         segments.append(path)
     return segments
+
+
+def _raw_records(path: str) -> List[Dict[str, Any]]:
+    """Parse every line across segments without enforcing chain integrity.
+
+    Replay must be able to *report* a tampered entry, so it cannot refuse to
+    read a log whose chain no longer verifies; :func:`verify_log` is reported
+    separately as ``chain_ok``.
+    """
+    records: List[Dict[str, Any]] = []
+    for segment in _segments(path):
+        try:
+            with open(segment, "rb") as handle:
+                data = handle.read()
+        except FileNotFoundError:
+            continue
+        text = data.decode("utf-8", "replace")
+        for number, line in enumerate(text.split("\n"), 1):
+            if not line.strip():
+                continue
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                entry = None
+            records.append({"segment": segment, "line": number, "entry": entry})
+    return records
+
+
+def replay_log(
+    path: Optional[Any] = None,
+    policy: Optional[Any] = None,
+) -> Dict[str, Any]:
+    """Recompute logged decisions from stored request text and compare hashes.
+
+    Only entries that carry the request text can be replayed: either the
+    ``text`` field written with ``log_decision(..., store_text=True)`` or an
+    explicit ``replay_input`` string field. Entries that only have
+    ``args_sha256`` (or only ``text_sha256``) cannot be reconstructed and are
+    counted as ``skipped``. ``policy`` may be a ``Policy`` or a path; when
+    given, the logged ``policy_hash``/``bound_hash`` must match it.
+
+    Report: ``{"checked", "diverged", "skipped", "first_divergence",
+    "chain_ok", "entries"}``.
+    """
+    from .decision_l0 import decide_request
+
+    current_policy_hash: Optional[str] = None
+    if policy is not None:
+        from .policy import load_policy
+
+        if isinstance(policy, (str, os.PathLike)):
+            policy = load_policy(policy)
+        current_policy_hash = getattr(policy, "policy_hash", None)
+
+    resolved = _resolve_path(path)
+    records = _raw_records(resolved)
+    chain = verify_log(resolved)
+
+    checked = 0
+    diverged = 0
+    skipped = 0
+    first: Optional[Dict[str, Any]] = None
+
+    for record in records:
+        entry = record["entry"]
+        if not isinstance(entry, dict):
+            skipped += 1
+            continue
+
+        text = entry.get("text")
+        if not isinstance(text, str) or not text:
+            candidate = entry.get("replay_input")
+            text = candidate if isinstance(candidate, str) and candidate else None
+        if not text:
+            # No text was stored (the default): arguments are not recoverable.
+            skipped += 1
+            continue
+
+        if entry.get("decision_source") == "tool_gate":
+            # Tool-gate hashes cover arguments that are never stored, so text
+            # cannot reproduce them; do not report a false divergence.
+            skipped += 1
+            continue
+
+        checked += 1
+        reasons: List[str] = []
+
+        expected_text_hash = entry.get("text_sha256")
+        if expected_text_hash and _sha256_text(text) != expected_text_hash:
+            reasons.append("text_sha256")
+
+        profile = str(entry.get("profile") or "general")
+        try:
+            fresh = decide_request(text, profile=profile)
+        except Exception as exc:  # pragma: no cover - defensive
+            fresh = {}
+            reasons.append("replay_error:%s" % exc)
+
+        stored_decision = str(entry.get("decision") or "")
+        stored_hash = entry.get("decision_hash")
+        if fresh:
+            if stored_decision != str(fresh.get("decision") or ""):
+                reasons.append("decision")
+            if stored_hash and str(stored_hash) != str(fresh.get("decision_hash") or ""):
+                reasons.append("decision_hash")
+
+        if current_policy_hash is not None:
+            if entry.get("policy_hash") != current_policy_hash:
+                reasons.append("policy_hash")
+            stored_bound = entry.get("bound_hash")
+            if stored_bound and stored_hash:
+                expected_bound = _sha256_text(
+                    "%s:%s" % (stored_hash, current_policy_hash)
+                )
+                if stored_bound != expected_bound:
+                    reasons.append("bound_hash")
+
+        if reasons:
+            diverged += 1
+            if first is None:
+                first = {
+                    "segment": record["segment"],
+                    "line": record["line"],
+                    "reasons": reasons,
+                    "expected_decision": stored_decision,
+                    "replayed_decision": (fresh or {}).get("decision"),
+                    "expected_decision_hash": stored_hash,
+                    "replayed_decision_hash": (fresh or {}).get("decision_hash"),
+                    "text_sha256": entry.get("text_sha256"),
+                }
+
+    return {
+        "checked": checked,
+        "diverged": diverged,
+        "skipped": skipped,
+        "first_divergence": first,
+        "chain_ok": bool(chain.get("ok")),
+        "entries": len(records),
+    }
 
 
 def verify_log(path: Optional[Any] = None) -> Dict[str, Any]:

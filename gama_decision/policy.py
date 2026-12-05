@@ -40,6 +40,7 @@ JSON input never does.
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import json
 import os
 import re
@@ -51,6 +52,8 @@ __all__ = [
     "Policy",
     "PolicyError",
     "PolicyRule",
+    "bound_hash",
+    "compute_policy_hash",
     "evaluate_with_policy",
     "load_policy",
     "parse_policy",
@@ -223,6 +226,63 @@ def _number(value: Any, where: str, key: str) -> float:
 
 
 # ---------------------------------------------------------------------------
+# Content hash
+# ---------------------------------------------------------------------------
+def _canonical_policy(data: Mapping[str, Any]) -> Dict[str, Any]:
+    """Normalised view used for ``policy_hash``.
+
+    Only the fields that actually influence evaluation are kept (id, decision,
+    reason, match). Comments, formatting, unknown keys and the original file
+    layout are absent by construction, so two equivalent policies hash equal.
+    """
+    raw_rules = data.get("rules") or []
+    rules: List[Dict[str, Any]] = []
+    if isinstance(raw_rules, Iterable) and not isinstance(raw_rules, (str, bytes, Mapping)):
+        for raw in raw_rules:
+            if not isinstance(raw, Mapping):
+                continue
+            match = raw.get("match")
+            rules.append(
+                {
+                    "id": raw.get("id"),
+                    "decision": raw.get("decision"),
+                    "reason": raw.get("reason") or "",
+                    "match": dict(match) if isinstance(match, Mapping) else (match or {}),
+                }
+            )
+    return {
+        "version": data.get("version", 1),
+        "default": data.get("default", "ask"),
+        "rules": rules,
+    }
+
+
+def compute_policy_hash(data: Mapping[str, Any]) -> str:
+    """SHA-256 over the canonical policy content (sorted keys, no comments)."""
+    canonical = json.dumps(
+        _canonical_policy(data),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def bound_hash(decision_hash: Optional[str], policy_hash: Optional[str]) -> Optional[str]:
+    """Bind an existing ``decision_hash`` to a ``policy_hash``.
+
+    ``sha256(f"{decision_hash}:{policy_hash}")`` — the published
+    ``decision_hash`` itself is never rewritten by adding a policy.
+    """
+    if not decision_hash or not policy_hash:
+        return None
+    return hashlib.sha256(
+        ("%s:%s" % (decision_hash, policy_hash)).encode("utf-8")
+    ).hexdigest()
+
+
+# ---------------------------------------------------------------------------
 # Rule / Policy objects
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
@@ -326,6 +386,8 @@ class Policy:
     default: str
     rules: Tuple[PolicyRule, ...] = ()
     source: Optional[str] = None
+    #: SHA-256 of the canonical policy content; fixed at load time.
+    policy_hash: Optional[str] = None
 
     # -- evaluation ---------------------------------------------------------
     def evaluate(
@@ -368,6 +430,7 @@ class Policy:
         return {
             "version": self.version,
             "default": self.default,
+            "policy_hash": self.policy_hash,
             "rules": [
                 {"id": r.id, "decision": r.decision, "reason": r.reason}
                 for r in self.rules
@@ -489,6 +552,7 @@ def _build_policy(data: Any, text: Optional[str], source: Optional[str]) -> Poli
         default=default,
         rules=tuple(rules),
         source=source,
+        policy_hash=compute_policy_hash(data),
     )
 
 
@@ -550,7 +614,10 @@ def evaluate_with_policy(
 
     ``policy`` may be a :class:`Policy` or a path to a YAML/JSON file; ``None``
     means "L0 only". Returns the L0 result dict with the merged decision and
-    extra ``l0_decision``, ``policy``, ``tightened`` and ``policy_rule_id`` keys.
+    extra ``l0_decision``, ``policy``, ``tightened``, ``policy_rule_id``,
+    ``policy_hash`` and ``bound_hash`` keys. ``decision_hash`` always stays the
+    L0 hash; ``bound_hash = sha256(f"{decision_hash}:{policy_hash}")`` binds the
+    policy without rewriting published evidence.
     """
     from .decision_l0 import decide_tool
 
@@ -566,6 +633,8 @@ def evaluate_with_policy(
         result["policy"] = None
         result["policy_rule_id"] = None
         result["policy_version"] = None
+        result["policy_hash"] = None
+        result["bound_hash"] = None
         result["tightened"] = False
         return result
 
@@ -590,22 +659,12 @@ def evaluate_with_policy(
             l0_decision,
         )
 
-    # Bind the final decision to a fresh hash so evidence receipts refer to
-    # what actually happened, while keeping the L0 hash for traceability.
-    import hashlib
-
+    # The L0 ``decision_hash`` is published evidence and must not move when a
+    # policy is attached. The policy is bound to it instead, in ``bound_hash``.
     result["l0_decision_hash"] = result.get("decision_hash")
-    canon = json.dumps(
-        {
-            "decision": final,
-            "tool": str(tool or ""),
-            "l0": l0_decision,
-            "policy": verdict,
-            "parent": l0.get("parent_decision_hash") or "",
-        },
-        ensure_ascii=False,
-        sort_keys=True,
-        default=str,
-    )
-    result["decision_hash"] = hashlib.sha256(canon.encode("utf-8")).hexdigest()
+    result["policy_hash"] = policy.policy_hash
+    result["bound_hash"] = bound_hash(result.get("decision_hash"), policy.policy_hash)
+    # Tool-gate hashes cannot be replayed from request text (arguments are not
+    # stored); the log uses this marker to skip them honestly.
+    result["decision_source"] = "tool_gate"
     return result
