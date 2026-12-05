@@ -67,6 +67,11 @@ COMMANDS = {
         "gama_decision.judge_calibration",
         "argv",
     ),
+    "retrieve": (
+        "Closest past decisions from a JSONL log (advisory, not a verdict)",
+        "gama_decision.retrieval",
+        "argv",
+    ),
     "receipt": (
         "Receipts: verify a receipt offline, or walk a chain",
         "gama_decision.receipt_cli",

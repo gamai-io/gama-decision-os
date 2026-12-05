@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.13.0 — 2026-12-05
+
+- `DecisionMemory`: closest past decisions from a JSONL log, two rankings fused with RRF,
+  no model or network. Reports `strength` and `confidence`, and `near_misses()` for cases
+  that received different decisions over time. 11 tests (1000 entries < 50 ms).
+
+
 ## 1.12.2 — 2026-12-05
 
 - Fix `__version__`: the code reported 1.3.1 while the package shipped 1.12.x (a version bump

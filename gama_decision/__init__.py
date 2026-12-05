@@ -28,8 +28,9 @@ from .effect_probe import FileProbe, SQLiteProbe, ChainProbe, run_probed, verify
 from .tier_router import route as route_sandbox, run_routed
 from .receipt_compat import wrap as wrap_receipt, verify as verify_envelope
 from .witness import countersign, verify_witnesses, generate_key
+from .retrieval import DecisionMemory, rrf
 
-__version__ = "1.12.2"
+__version__ = "1.13.0"
 
 # MCDA is exported lazily so `python -m gama_decision.mcda` does not import the
 # module twice (which makes runpy emit a RuntimeWarning).
@@ -54,6 +55,8 @@ def __getattr__(name):
 
 
 __all__ = [
+    "DecisionMemory",
+    "rrf",
     "countersign",
     "verify_witnesses",
     "generate_key",

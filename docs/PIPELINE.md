@@ -92,3 +92,18 @@ measured table), `{"untrusted": True}` returns gVisor or Firecracker, and a beni
 returns the cheapest sufficient runtime. `sandbox_plan(decision, task)` wraps the pick in a
 receipt. `python3 -m gama_decision.runtime --check` reports which runtimes are actually
 installed on the host, so the table is never confused with the machine.
+
+## Retrieval for decisions
+
+```bash
+gama-decision retrieve --log decisions.jsonl --query "pay invoice 5000 to Supplier 221" --k 3
+# {"similar":[...],"prior":{"ask":2,"deny":1},"suggestion":"ask","strength":0.67,
+#  "confidence":"moderate","indexed":3}
+gama-decision retrieve --log decisions.jsonl --near-misses
+```
+
+Two independent rankings (token overlap, character trigrams) fused with reciprocal rank
+fusion; no model, no embeddings, no network. The output says `strength` and `confidence`,
+so a prior over two examples is labelled `low` instead of being presented as a rule.
+`near_misses()` surfaces cases where the same text received different decisions over time —
+the ones worth reviewing.
