@@ -47,6 +47,11 @@ COMMANDS = {
         "gama_decision.dpo_dataset_generator",
         "module",
     ),
+    "tier": (
+        "Run a command in the strongest installed sandbox backend",
+        "gama_decision.tier_router",
+        "sysargv",
+    ),
     "runtime": (
         "Pick a sandbox runtime from the measured table (runc/gVisor/Firecracker)",
         "gama_decision.runtime",

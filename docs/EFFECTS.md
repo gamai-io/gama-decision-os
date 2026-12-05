@@ -36,3 +36,34 @@ receipt with narrow coverage still only proves what was observed.
 - the action can escape the sandbox; then the probe is blind, not wrong
 - temporary files and timestamps create noise; normalize before comparing
 - for the first version, cover the sandbox path and two effect types (files, SQL rows)
+
+## Tier router: the sandbox verdict becomes a backend
+
+```python
+from gama_decision.tier_router import route, run_routed
+plan = route({"decision": "sandbox"}, {"irreversible": True})
+out = run_routed(plan, "echo hello")
+out["backend"]        # bwrap / gvisor / firecracker / docker — whichever is installed
+out["stdout_sha256"]  # evidence of what ran
+out["ms"]
+```
+
+When the strongest requested isolation is not installed, the plan says `downgraded: true`
+and names the backend it used — it never silently pretends. `gama-decision tier --check`
+lists what is available; `--command "..."` runs it.
+
+Measured on this host: bwrap `echo hello` in 201 ms; network access inside bwrap fails by
+construction (`--unshare-net`), which the test asserts.
+
+## Benchmark: does the probe catch a lying tool?
+
+```bash
+python3 -m gama_decision.bench_effect --n 120
+# {"cases":120,"violations":60,"detected":60,"detection_rate":1.0,
+#  "false_positives":0,"probe_p50_ms":3.4,"probe_p95_ms":8.8,"overhead_ratio":15.4}
+```
+
+The suite mixes benign writes, writes outside the mandate, a tool that claims to write and
+writes nothing, and a "read" that writes outside. The label is computed from the case, not
+from the probe; the probe never sees it. Overhead is ~3 ms per action against a 0.22 ms
+file write — report the absolute number, not the ratio, when the action is trivial.

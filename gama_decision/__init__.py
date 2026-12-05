@@ -25,6 +25,7 @@ from .judge_calibration import calibrate
 from .sufficiency import AnswerGate
 from .runtime import choose_runtime, sandbox_plan
 from .effect_probe import FileProbe, SQLiteProbe, ChainProbe, run_probed, verify_receipt
+from .tier_router import route as route_sandbox, run_routed
 
 __version__ = "1.3.1"
 
@@ -51,6 +52,8 @@ def __getattr__(name):
 
 
 __all__ = [
+    "route_sandbox",
+    "run_routed",
     "FileProbe",
     "SQLiteProbe",
     "ChainProbe",

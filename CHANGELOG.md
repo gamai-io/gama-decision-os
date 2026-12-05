@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.0 — 2026-12-05
+
+- Tier router: a `sandbox` verdict becomes an installed backend (bwrap/gVisor/Firecracker/
+  docker) with `downgraded` stated when the strongest isolation is missing; `run_routed()`
+  returns rc, stdout hash, ms and a receipt.
+- `bench_effect`: synthetic lying-tool suite — detection 60/60, false positives 0,
+  probe p50 3.4 ms on this host. 9 tests.
+
+
 ## 1.9.0 — 2026-12-05
 
 - Effect probe: `FileProbe`, `SQLiteProbe`, `ChainProbe` and `run_probed()` capture state
