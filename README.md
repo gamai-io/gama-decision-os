@@ -251,3 +251,22 @@ Sljedeće je mjereno interno, ali **artefakt nije objavljen** — tretirati kao 
 
 **Sigurnosne ograde Code Modea:** samo READ/DRAFT tier, AST validacija (bez importa/atributa/lambde),
 max 40 linija i 10 poziva, automatski fallback na normalan tok ako kod ne prođe.
+
+## Policy in a file, a log you can audit, adapters, and numbers
+
+```python
+from gama_decision import load_policy, evaluate_with_policy, guard_tools
+
+policy = load_policy("policy.yaml")          # allow / ask / sandbox / deny, first match wins
+evaluate_with_policy("shell", {"command": "rm -rf /"}, {}, policy)
+# -> {"decision": "deny", "rule_id": "deny-rm", ...}   (policy can only tighten the L0 verdict)
+
+safe_tools = guard_tools(tools, on_deny="raise")   # OpenAI function-calling schemas
+safe_tools.call("payments.send", {"amount": 5000}) # raises ToolDenied with the decision hash
+```
+
+Every decision can be written to an append-only JSONL log whose entries are hash-chained;
+`gama-decision log verify <file>` names the first line that was altered. Measured on one
+8-vCPU host, 10,000 unique inputs: `decide_request` p50 0.12 ms, p95 0.26 ms; `decide_tool`
+p50 0.011 ms; 1,000 policy rules evaluate in 0.56 ms.
+

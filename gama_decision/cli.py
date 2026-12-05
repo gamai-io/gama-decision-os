@@ -47,6 +47,21 @@ COMMANDS = {
         "gama_decision.dpo_dataset_generator",
         "module",
     ),
+    "policy": (
+        "Policy in a file: validate, or evaluate one tool call",
+        "gama_decision.policy_cli",
+        "argv",
+    ),
+    "log": (
+        "Decision log: verify the hash chain, or tail entries",
+        "gama_decision.log_cli",
+        "argv",
+    ),
+    "bench": (
+        "Latency benchmark for the L0 gate (p50/p95/p99, no LLM calls)",
+        "gama_decision.bench",
+        "sysargv",
+    ),
     "replay": (
         "Replay a decision across independent processes; prove stable decision_hash",
         "gama_decision.replay",

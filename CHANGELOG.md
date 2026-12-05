@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.5 — 2026-12-05
+
+- Policy in a file (`gama_decision/policy.py`): allow/ask/sandbox/deny rules, first match wins,
+  `evaluate_with_policy` can only tighten the L0 verdict (deny > ask > sandbox > allow).
+- Decision log (`gama_decision/decision_log.py`): append-only JSONL with a hash chain, size
+  rotation, `verify_log` that names the first altered line. Raw arguments are never stored,
+  only `args_sha256`.
+- Framework adapters (`gama_decision/adapters/`): `guard_tools` for OpenAI function calling and
+  `GuardedToolNode` for LangGraph; deny raises `ToolDenied` carrying the decision hash.
+- CLI: `gama-decision policy validate|eval`, `gama-decision log verify|tail`,
+  `gama-decision bench`.
+- 200 tests, 1 skipped.
+
+
 All notable changes to `gama-decision-os` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).

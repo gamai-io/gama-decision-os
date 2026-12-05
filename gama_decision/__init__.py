@@ -17,8 +17,11 @@ from .decision_l0 import (
     verify_evidence,
 )
 from .decision_context import extract_compressed_context
+from .policy import Policy, PolicyError, evaluate_with_policy, load_policy, parse_policy
+from .decision_log import DecisionLog, log_decision, read_entries, verify_log
+from .adapters import guard_tools, guard_call, GuardedTools, ToolDenied
 
-__version__ = "1.2.4"
+__version__ = "1.2.5"
 
 # MCDA is exported lazily so `python -m gama_decision.mcda` does not import the
 # module twice (which makes runpy emit a RuntimeWarning).
@@ -43,6 +46,19 @@ def __getattr__(name):
 
 
 __all__ = [
+    "load_policy",
+    "parse_policy",
+    "Policy",
+    "PolicyError",
+    "evaluate_with_policy",
+    "DecisionLog",
+    "log_decision",
+    "verify_log",
+    "read_entries",
+    "guard_tools",
+    "guard_call",
+    "GuardedTools",
+    "ToolDenied",
     "decide_request",
     "decide_tool",
     "verify_evidence",
