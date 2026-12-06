@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.1.0 — 2026-12-06
+
+- **`gama-decision policy diff old.yaml new.yaml`** answers the question a reviewer actually has: did this
+  change make anything easier to run? It compares rules by id on the fields that decide behaviour and runs
+  twelve probe calls through both versions, reporting every verdict flip as `LOOSENED` or `tightened`. Exit
+  code 2 when a call became easier to run, so CI can refuse it until a human approves.
+- `--probes calls.json` replaces the built-in set with the calls that matter to a given deployment;
+  `--json` gives the whole report. `docs/POLICY.md` has the four-command review loop (hash, validate, diff,
+  sign) and why the engine itself cannot be loosened by a policy.
+- Additive: no verdict changes, no new required input. 9 new tests.
+
 ## 3.0.0 — 2026-12-06
 
 **Gate 2 was driven with eight real tool calls and allowed three that should not pass.** The request-level

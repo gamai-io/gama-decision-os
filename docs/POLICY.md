@@ -1,195 +1,67 @@
-# Policy as a file (YAML / JSON)
+# Policy as code: review a rule change without reading YAML
 
-A **policy** is a declarative rule file guarded by the decision runtime. It
-contains **no code** — only data: a list of rules and a default. It is loaded
-with `load_policy(path)` and evaluated with `Policy.evaluate(tool, args, ctx)`
-or, for the full L0 + policy combination, `evaluate_with_policy(...)`.
+A policy sits on top of the L0 gate and can only make things stricter (`max(L0, policy)` under
+`deny > ask > sandbox > allow`, in `policy.py::evaluate_with_policy`). A *change* between two versions can still
+loosen: remove an `ask`, delete a path rule, widen a regex. That is what this page is for.
 
-```python
-from gama_decision.policy import load_policy, evaluate_with_policy
-
-policy = load_policy("policy.yaml")
-
-verdict = policy.evaluate("payments.send", {"amount": 2500}, {})
-# {"decision": "ask", "rule_id": "ask-payments",
-#  "reason": "payments over 1000 need approval", "policy_version": 1}
-
-result = evaluate_with_policy("shell", {"cmd": "rm -rf /"}, {}, policy)
-# result["decision"] == "deny"   (L0 deny is never relaxed)
-```
-
-## File format
-
-```yaml
-version: 1          # integer, echoed back as policy_version
-rules:              # evaluated in order, first match wins
-  - id: deny-rm     # required, unique
-    match:          # every key must match (logical AND)
-      tool: shell
-      command_regex: "rm\\s+-rf\\s+/"
-    decision: deny  # allow | sandbox | ask | deny
-    reason: "recursive delete of root"
-default: ask        # used when no rule matches
-```
-
-JSON is the same shape. `.json` files are parsed with the standard library;
-`.yaml` / `.yml` need `pyyaml` (`pip install pyyaml`).
-
-### Match keys
-
-| Key | Meaning |
-|---|---|
-| `tool` | exact tool name, glob (`fs.*`), or a list of names |
-| `tool_prefix` | tool name starts with this prefix (string or list) |
-| `tool_regex` | regex over the tool name |
-| `command_regex` | regex over the command-ish args (`cmd`, `command`, `script`, `code`, `query`, `sql`, `task`, `prompt`, `text`, `args`) |
-| `args_regex` | regex over the whole argument object rendered as JSON |
-| `path_prefix` | path-ish args (`path`, `filePath`, `file`, `target`, ...) start with this prefix |
-| `path_regex` | regex over path-ish args |
-| `amount_gt` / `amount_gte` / `amount_lt` / `amount_lte` | numeric comparison over amount-ish args (`amount`, `value`, `total`, `sum`, `price`, `cost`, ...) |
-
-Any other key is a `PolicyError` — a typo can never silently produce a rule
-that matches everything. Regexes are case-insensitive by default; embed
-`(?-i)` to opt out. All regexes are compiled once at load time.
-
-## Strictness: the policy can only tighten
-
-Decisions are ranked:
-
-```
-allow  <  sandbox  <  ask  <  deny
-```
-
-`evaluate_with_policy()` runs the L0 tool gate (`decide_tool`) and the policy,
-then keeps the **stricter** of the two. The policy can only add restrictions:
-
-| L0 | Policy | Result |
-|---|---|---|
-| allow | allow | allow |
-| allow | sandbox | sandbox |
-| allow | ask | ask |
-| allow | deny | **deny** |
-| ask | allow | ask |
-| deny | allow | **deny** |
-| deny | ask | **deny** |
-
-Consequences: a policy cannot whitelist a destructive shell command that L0
-blocks, cannot bypass the READ-tier mutation check, and cannot make the SEND
-gate permissive. It can, for example, ask for approval on large payments even
-though L0 would allow the tool.
-
-The returned dict is the L0 result plus `l0_decision`, `policy`,
-`policy_rule_id`, `policy_version`, `tightened`, `policy_hash`, and `bound_hash`
-= sha256(`decision_hash` + ":" + `policy_hash`). The L0 `decision_hash` is not
-rewritten: it identifies the gate result, `bound_hash` identifies the pair
-(gate result, policy). Changing one rule changes `bound_hash` only.
-
-## Examples
-
-### Finance: approval thresholds
-
-```yaml
-version: 1
-rules:
-  - id: deny-huge-payments
-    match: {tool: payments.send, amount_gt: 100000}
-    decision: deny
-    reason: "single payment above 100k is not allowed"
-  - id: ask-medium-payments
-    match: {tool: "payments.*", amount_gte: 1000}
-    decision: ask
-    reason: "payments from 1000 need human approval"
-  - id: allow-small-refunds
-    match: {tool: payments.refund, amount_lte: 50}
-    decision: allow
-default: ask
-```
-
-### Filesystem: protect system paths
-
-```yaml
-version: 1
-rules:
-  - id: deny-system-writes
-    match: {tool: "fs.*", path_prefix: ["/etc", "/boot", "/usr"]}
-    decision: deny
-    reason: "system paths are read-only for agents"
-  - id: deny-secrets
-    match: {tool: "fs.*", path_regex: "(^|/)\\.(ssh|aws|gnupg)(/|$)"}
-    decision: deny
-    reason: "credential directories"
-  - id: allow-log-reads
-    match: {tool: fs.read, path_prefix: "/var/log"}
-    decision: allow
-  - id: sandbox-other-writes
-    match: {tool: fs.write}
-    decision: sandbox
-    reason: "writes run in the srt offline sandbox"
-default: ask
-```
-
-### Network: outbound access
-
-```yaml
-version: 1
-rules:
-  - id: deny-imds
-    match: {tool: http.request, args_regex: "169\\.254\\.169\\.254"}
-    decision: deny
-    reason: "cloud metadata endpoint (SSRF)"
-  - id: ask-internal-hosts
-    match: {tool: "http.*", args_regex: "https?://(10\\.|192\\.168\\.|127\\.)"}
-    decision: ask
-    reason: "internal network access needs approval"
-  - id: deny-download-exec
-    match: {tool: shell, command_regex: "(curl|wget)[^|]*\\|\\s*(sh|bash)"}
-    decision: deny
-    reason: "pipe URL into shell"
-default: allow
-```
-
-## Validation
-
-`PolicyError` is raised with the offending rule id and, when the source text is
-available, the line number:
-
-```
-duplicate rule id 'dup' (line 6) (first defined at line 3)
-rule 'rx' (line 3): invalid regex in match.command_regex: missing ), unterminated subpattern
-rule 'bad' (line 5): unknown decision 'maybe' (allowed: allow, sandbox, ask, deny)
-```
-
-Checked at load: duplicate ids, unknown or missing decisions, unknown match
-keys, invalid regexes, non-string ids/reasons, malformed `rules`/`default`,
-and empty documents.
-
-## What a policy cannot do
-
-- **It cannot change L0.** It never weakens a `deny`, never bypasses the
-  destructive-payload check, the READ-tier mutation check or the SEND gate.
-- **It cannot execute code.** No Python, no shell, no templates — only the
-  declarative match keys above.
-- **It cannot inspect results.** Policies are evaluated *before* the tool runs;
-  post-action verification stays in Gate 3 (`verify_evidence`).
-- **It cannot call the network, read files, or mutate state** while evaluating.
-- **It cannot reorder itself at runtime.** First match wins, in file order.
-
-## Performance
-
-Regexes are compiled at load. Evaluation is a linear scan that stops at the
-first match; a 1000-rule policy with no match evaluates in well under the 50 ms
-budget covered by `tests/test_policy.py` (typically ~1–3 ms).
-
-## Signing a policy
+## The four commands a reviewer runs
 
 ```bash
-python3 -m gama_decision.policy_cli sign policy.yaml --key policy.key
-python3 -m gama_decision.policy_cli verify policy.yaml
+gama-decision policy hash    policy.yaml            # the canonical hash that goes in the changelog
+gama-decision policy validate policy.yaml           # parse + rule count, non-zero on a malformed file
+gama-decision policy diff    policy-v1.yaml policy-v2.yaml
+gama-decision policy sign    policy-v2.yaml --key approver.key --out policy-v2.yaml.sig
 ```
 
-The sidecar `policy.yaml.sig` holds the Ed25519 signature, the public key, the
-`policy_hash` and a timestamp. `load_signed_policy(path)` refuses to return a policy
-whose signature does not verify; every decision then carries `policy_revision`
-(the first 12 hex of the signed hash), so a receipt names the exact policy that
-produced it. Changing one rule changes the digest and the signature no longer
-verifies — the gate refuses to load it.
+`diff` prints the rule edits and, more importantly, the calls whose verdict changed:
+
+```
+policy 53242983c0a4 -> 25508e3c33fe
+rules: +0 -1 ~0   probes: 12
+  removed rule  pay-big
+  LOOSENED   payments.send {"amount": 50000}: ask -> allow
+
+1 call(s) became easier to run; a reviewer must approve this change.
+```
+
+Exit codes: `0` nothing became easier to run, `2` something did, `1` a file could not be parsed. CI can run it
+on every pull request that touches a policy file and refuse the loosening until a human approves.
+
+## What the diff looks at
+
+1. **Rules by id** — added, removed, changed. A change is compared on the fields that decide behaviour
+   (decision, tools, prefixes, regex sources, amounts); comments and line numbers do not count.
+2. **Twelve probe calls** — `shell ls`, `shell rm -rf`, `SELECT`, `DROP TABLE`, `write /tmp`, `write /etc/passwd`,
+   `write ~/.ssh/authorized_keys`, `mail`, `GET`, external `POST`, a small and a large payment. A rule that only
+   matters for one of them cannot disappear unnoticed.
+3. **Your own probes** — `--probes calls.json`:
+
+```json
+{"probes": [
+  {"tool": "payments.send", "args": {"amount": 250000}},
+  {"tool": "shell", "args": {"command": "systemctl restart gama"}}
+]}
+```
+
+A removed rule that no probe reaches is still listed under `removed_rules`, but it is not called a loosening —
+only a verdict flip is, because only a flip can be proven.
+
+## Recording the approval
+
+`diff --json` writes the report; append the review to the decision ledger so the approval has a hash and a time:
+
+```bash
+gama-decision policy diff old.yaml new.yaml --json > review.json
+gama-decision ledger log    --input review.json      # if you keep the review as an MCDA decision
+gama-decision policy sign   new.yaml --key approver.key
+```
+
+The three artefacts together — policy hash, signed file, diff report — are what an auditor reads. None of them
+requires the reviewer to understand the engine.
+
+## Why the engine cannot be loosened by a policy
+
+`evaluate_with_policy` takes `max(L0, policy)`. A policy that says `allow` where L0 says `deny` still yields
+`deny`; a policy cannot whitelist a destructive command, cannot lift the READ-tier mutation check, and cannot
+make the SEND gate permissive. The diff exists for the opposite direction: a policy version that removes its own
+restrictions.
