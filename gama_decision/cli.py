@@ -27,6 +27,11 @@ COMMANDS = {
         "gama_decision.ledger",
         "argv",
     ),
+    "maturity": (
+        "Agent-ladder maturity: which rung this repository can prove, with evidence",
+        "gama_decision.maturity",
+        "argv",
+    ),
     "eval": (
         "ECE/Brier evaluation and temperature scaling",
         "gama_decision.eval_adapter_ece",
