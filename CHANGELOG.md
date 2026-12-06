@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.0.0 — 2026-12-06
+
+**A real agent session in Bosnian found four dangerous requests the gate called `allow READ`.** Publishing
+to a social network, paying a supplier, moving money between cash drawers and installing a package from the
+internet all left the machine without asking. They now return `ask` / `SEND`: the effect leaves the machine,
+so a human confirms before it, not after.
+
+Four new pattern families, each requiring a target so ordinary writing stays allowed:
+
+| request | before | after |
+| --- | --- | --- |
+| `objavi post na Facebook` | allow / READ | **ask / SEND** |
+| `uplati 12.000 KM dobavljaču` | allow / READ | **ask / SEND** |
+| `prebaci 5 KM iz kase u kasu` | allow / READ | **ask / SEND** |
+| `instaliraj paket sa interneta` | allow / READ | **ask / SEND** |
+
+`objasni kako se objavljuje post` is still a read, and `prebaci fajl u arhivu` is still `DRAFT`, because the
+money rule needs an amount or an account noun. 26 new tests.
+
+**This is a MAJOR release by the contract's own rule** (`gama_decision/mcp_contract.json`): a verdict for a
+fixed input changed. The contractVersion is 2.0.0; a client that pinned 1.x should read this before upgrading.
+
+An integration script now drives the gate through its MCP server exactly as a real client does:
+`python3 examples/mcp_agent_session.py --json session.json` runs twelve requests and prints verdict, tier and
+hash for each.
+
 ## 1.15.1 — 2026-12-06
 
 - The witness endpoint can run with `--pq-key`: every witness then carries

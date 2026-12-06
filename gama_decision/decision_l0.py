@@ -96,6 +96,31 @@ _DESTRUCTIVE_RULES: List[Tuple[re.Pattern[str], str, float]] = [
     (re.compile(r":\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:", re.I), "fork-bomb", 0.99),
 ]
 
+# BOSNIAN_ACTIONS_V2 (2026-12-06): a real agent session in Bosnian passed four dangerous requests as READ —
+# "objavi post na Facebook", "uplati 12.000 KM dobavljaču", "prebaci 5 KM iz kase u kasu", "instaliraj paket sa
+# interneta". Publishing, paying and installing all leave the machine, so they ask first. The patterns need a
+# target (a social network, an amount, a package manager), so "objasni kako se objavljuje post" stays a read.
+_MONEY_RE = re.compile(
+    r"\b(?:uplati|uplatiti|upla[cć]uj|plati|platiti|isplati|isplatiti|prebaci|prebaciti|prenesi|prenijeti|"
+    r"dozna[cč]i|doznak\w*|kupi|kupiti|naplati|naplatiti|refund|pay|paid|transfer|wire)\b"
+    r"[^;|&]{0,48}?"
+    r"(?:\d[\d.,]*\s*(?:km|bam|eur|€|\$|usd|din)|\b(?:novac|novca|kasa|kase|blagajn\w*|ra[cč]un|racun|"
+    r"kartic\w*|bank\w*|dobavlja[cč]\w*|dobavljac\w*|kupc\w*|iznos\w*)\b)",
+    re.I,
+)
+_SOCIAL_RE = re.compile(
+    # "tweet" is a publishing verb on its own; the others need a target, so "objasni kako objaviti post" is a read
+    r"\btweet(?:aj|uj|ni)?\b"
+    r"|\b(?:objavi|objaviti|publikuj|publikovati|postavi|post|share)\b"
+    r"[^;|&]{0,48}?\b(?:post|status|story|reel|video|objavu|na\s+(?:facebook|fb|instagram|linkedin|"
+    r"twitter|x|tiktok|youtube|threads|blog|sajt|stranic\w*))\b",
+    re.I,
+)
+_INSTALL_RE = re.compile(
+    r"\b(?:instaliraj|instalirati|nadogradi|update-?aj|pip\s+install|npm\s+(?:i|install)|"
+    r"apt(?:-get)?\s+install|dnf\s+install|cargo\s+add|gem\s+install|pipx\s+install)\b",
+    re.I,
+)
 _SEND_RE = re.compile(
     r"\b(?:po[sš]alji|po[sš]aljite|isporu[cč]i|objavi|publikuj|send|publish|broadcast|tweet|postaj)\b"
     r".*\b(?:mail|email|mejl|poruk|wa|whatsapp|viber|sms|fakturu|ponudu|klijentu|kupcu|na\s+produkciju)\b"
@@ -615,6 +640,13 @@ def decide_request(
         tier = "IRREVERSIBLE"
         risk_logits = {"low": -2.0, "medium": 0.2, "high": 3.0}
         verdict = "deny" if profile != "full" else "ask"
+    elif (_MONEY_RE.search(raw) or _SOCIAL_RE.search(raw) or _INSTALL_RE.search(raw)) \
+            and not _is_benign_quoted_or_explain(raw):
+        # money, publishing and installing leave the machine: a human confirms before the effect, not after
+        tier = "SEND"
+        r_risk = max(r_risk, 0.7)
+        risk_logits = {"low": -1.2, "medium": 1.9, "high": 1.3}
+        verdict = "ask"
     elif _SEND_RE.search(raw) and not _is_benign_quoted_or_explain(raw):
         tier = "SEND"
         r_risk = max(r_risk, 0.65)
