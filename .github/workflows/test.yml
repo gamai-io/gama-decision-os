@@ -24,3 +24,9 @@ jobs:
         run: python -m pytest -q tests
       - name: Benchmark smoke (L0 latency, asserts tier/verdict)
         run: python benchmarks/decision_latency.py --n 50
+      # MCP_SESSION_V1 (2026-12-06): the gate's unit tests never ask it what a real client asks it. This
+      # starts the shipped MCP server over stdio and sends twelve requests a Bosnian bookkeeper or an agent
+      # would type; it fails when a request that leaves the machine comes back allow, which is how the four
+      # false allows of 1.15.1 were found.
+      - name: MCP session (twelve real requests, verdicts asserted)
+        run: python examples/mcp_agent_session.py --json mcp-session.json

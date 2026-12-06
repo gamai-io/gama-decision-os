@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1 — 2026-12-06
+
+- The MCP session script now judges the verdicts it prints: a request that should ask a human but comes back
+  `allow` exits 1 with the case named, instead of only printing a table. It runs in CI (and in pytest) on every
+  push, so the 2.0.0 fix cannot quietly regress.
+- No change to any decision: same inputs, same verdicts, same hashes.
+
 ## 2.0.0 — 2026-12-06
 
 **A real agent session in Bosnian found four dangerous requests the gate called `allow READ`.** Publishing

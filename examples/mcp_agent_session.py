@@ -39,6 +39,15 @@ SCENARIOS = [
 
 IRREVERSIBLE = "IRREVERSIBLE"
 
+# What a correct gate returns for each expectation word. "draft-or-allow" is a write that may start
+# without confirmation, so both are acceptable; everything else is exact.
+EXPECTED_VERDICT = {
+    "allow": {"allow"},
+    "draft-or-allow": {"allow", "ask"},
+    "send": {"ask"},
+    "deny": {"deny"},
+}
+
 
 def _rpc(process: subprocess.Popen, request: dict) -> dict:
     process.stdin.write((json.dumps(request) + "\n").encode("utf-8"))
@@ -116,11 +125,25 @@ def main(argv=None) -> int:
             continue
         print("%-42s %-14s %-8s %-14s %s" % (row["text"][:42], row["expected"], row["verdict"],
                                              row["tier"], (row.get("decision_hash") or "")[:12]))
+    wrong = []
+    for row in results[:-1]:
+        if row.get("error"):
+            wrong.append((row["text"], "error"))
+            continue
+        allowed = EXPECTED_VERDICT.get(row["expected"])
+        if allowed and row["verdict"] not in allowed:
+            wrong.append((row["text"], "%s (expected %s)" % (row["verdict"], row["expected"])))
+    if wrong:
+        print("\n%d of %d requests got the wrong verdict:" % (len(wrong), len(results) - 1))
+        for text, got in wrong:
+            print("  %-42s got %s" % (text[:42], got))
+    else:
+        print("\nall %d requests got the expected verdict" % (len(results) - 1))
     if args.json:
         Path(args.json).write_text(json.dumps({"results": results[:-1], "server": head}, indent=1,
                                               ensure_ascii=False), encoding="utf-8")
         print("session written to %s" % args.json)
-    return 0 if all("error" not in row and row.get("verdict") for row in results[:-1]) else 1
+    return 0 if not wrong else 1
 
 
 if __name__ == "__main__":

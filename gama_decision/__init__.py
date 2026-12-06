@@ -30,7 +30,7 @@ from .receipt_compat import wrap as wrap_receipt, verify as verify_envelope
 from .witness import countersign, verify_witnesses, generate_key
 from .retrieval import DecisionMemory, rrf
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 
 # MCDA is exported lazily so `python -m gama_decision.mcda` does not import the
 # module twice (which makes runpy emit a RuntimeWarning).
