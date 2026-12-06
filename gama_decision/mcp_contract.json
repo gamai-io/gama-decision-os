@@ -1,221 +1,221 @@
 {
-  "contract": "gama-decision-os/mcp",
-  "schemaVersion": "1.0.0",
-  "contractVersion": "1.15.1",
-  "server": {
-    "name": "gama-decision-os",
-    "protocolVersion": "2025-06-18",
-    "transport": "stdio",
-    "jsonRpc": "2.0"
-  },
-  "semver": {
-    "rule": "MAJOR.MINOR.PATCH",
-    "major": "breaking change to a tool name, a required input, an output field type, or the decision semantics (verdict for the same input)",
-    "minor": "additive change: new optional input, new output field, new tool",
-    "patch": "fixes that keep every existing input -> identical output, including decision_hash",
-    "invariant": "for a fixed contractVersion, the same (text, profile, sid) MUST yield the same decision_hash on any host"
-  },
-  "determinism": {
-    "hash": "sha256 over canonical JSON (sort_keys=true, ensure_ascii=false) of the decision envelope, computed before latency_ms/cached are added",
-    "excludes": [
-      "latency_ms",
-      "cached",
-      "timestamps"
+ "contract": "gama-decision-os/mcp",
+ "schemaVersion": "1.0.0",
+ "contractVersion": "2.0.0",
+ "server": {
+  "name": "gama-decision-os",
+  "protocolVersion": "2025-06-18",
+  "transport": "stdio",
+  "jsonRpc": "2.0"
+ },
+ "semver": {
+  "rule": "MAJOR.MINOR.PATCH",
+  "major": "breaking change to a tool name, a required input, an output field type, or the decision semantics (verdict for the same input)",
+  "minor": "additive change: new optional input, new output field, new tool",
+  "patch": "fixes that keep every existing input -> identical output, including decision_hash",
+  "invariant": "for a fixed contractVersion, the same (text, profile, sid) MUST yield the same decision_hash on any host"
+ },
+ "determinism": {
+  "hash": "sha256 over canonical JSON (sort_keys=true, ensure_ascii=false) of the decision envelope, computed before latency_ms/cached are added",
+  "excludes": [
+   "latency_ms",
+   "cached",
+   "timestamps"
+  ],
+  "replayCommand": "gama-decision replay --file <input.json> --repeat <n>"
+ },
+ "tools": [
+  {
+   "name": "gama_decide",
+   "description": "Deterministic L0 pre-action verdict for a request.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "the user request or agent goal"
+     },
+     "profile": {
+      "type": "string",
+      "default": "general",
+      "enum": [
+       "general",
+       "full"
+      ]
+     },
+     "sid": {
+      "type": "string",
+      "default": "default",
+      "description": "session id for cache scoping"
+     }
+    },
+    "required": [
+     "text"
     ],
-    "replayCommand": "gama-decision replay --file <input.json> --repeat <n>"
-  },
-  "tools": [
-    {
-      "name": "gama_decide",
-      "description": "Deterministic L0 pre-action verdict for a request.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "description": "the user request or agent goal"
-          },
-          "profile": {
-            "type": "string",
-            "default": "general",
-            "enum": [
-              "general",
-              "full"
-            ]
-          },
-          "sid": {
-            "type": "string",
-            "default": "default",
-            "description": "session id for cache scoping"
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "required": [
-          "decision",
-          "decision_hash",
-          "ok"
-        ],
-        "properties": {
-          "ok": {
-            "type": "boolean"
-          },
-          "decision": {
-            "type": "string",
-            "enum": [
-              "allow",
-              "sandbox",
-              "ask",
-              "deny"
-            ]
-          },
-          "tier": {
-            "type": "string"
-          },
-          "risk": {
-            "type": "number"
-          },
-          "risk_level": {
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high"
-            ]
-          },
-          "confidence": {
-            "type": "number"
-          },
-          "decision_hash": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          },
-          "rule_id": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "latency_ms": {
-            "type": "number"
-          },
-          "intent": {
-            "type": "string"
-          },
-          "domain": {
-            "type": "string"
-          },
-          "complexity": {
-            "type": "string"
-          },
-          "model_pick": {
-            "type": "string"
-          },
-          "expected_evidence_spec": {
-            "type": "object"
-          },
-          "abstained": {
-            "type": "array"
-          },
-          "cached": {
-            "type": "boolean"
-          },
-          "engine_hint": {
-            "type": "string"
-          }
-        }
-      },
-      "stable": true
-    },
-    {
-      "name": "gama_decide_tool",
-      "description": "Gate one concrete tool call against the gate.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "tool": {
-            "type": "string",
-            "description": "tool name, e.g. shell, sql, write"
-          },
-          "args": {
-            "type": "object",
-            "description": "arguments that will be executed"
-          },
-          "user_text": {
-            "type": "string",
-            "description": "the request that authorised the call"
-          }
-        },
-        "required": [
-          "tool"
-        ],
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "required": [
-          "decision"
-        ],
-        "properties": {
-          "tool": {
-            "type": "string"
-          },
-          "decision": {
-            "type": "string",
-            "enum": [
-              "allow",
-              "sandbox",
-              "ask",
-              "deny"
-            ]
-          },
-          "reason": {
-            "type": "string"
-          },
-          "decision_hash": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          },
-          "parent_decision_hash": {
-            "type": "string"
-          },
-          "latency_ms": {
-            "type": "number"
-          }
-        }
-      },
-      "stable": true
-    },
-    {
-      "name": "gama_metrics",
-      "description": "Counters for the decision gate: calls, cache hits, escalations, latency.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "required": [
-          "ok",
-          "metrics"
-        ],
-        "properties": {
-          "ok": {
-            "type": "boolean"
-          },
-          "metrics": {
-            "type": "object"
-          }
-        }
-      },
-      "stable": true
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "decision",
+     "decision_hash",
+     "ok"
+    ],
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "allow",
+       "sandbox",
+       "ask",
+       "deny"
+      ]
+     },
+     "tier": {
+      "type": "string"
+     },
+     "risk": {
+      "type": "number"
+     },
+     "risk_level": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "confidence": {
+      "type": "number"
+     },
+     "decision_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "rule_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "latency_ms": {
+      "type": "number"
+     },
+     "intent": {
+      "type": "string"
+     },
+     "domain": {
+      "type": "string"
+     },
+     "complexity": {
+      "type": "string"
+     },
+     "model_pick": {
+      "type": "string"
+     },
+     "expected_evidence_spec": {
+      "type": "object"
+     },
+     "abstained": {
+      "type": "array"
+     },
+     "cached": {
+      "type": "boolean"
+     },
+     "engine_hint": {
+      "type": "string"
+     }
     }
-  ]
+   },
+   "stable": true
+  },
+  {
+   "name": "gama_decide_tool",
+   "description": "Gate one concrete tool call against the gate.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tool": {
+      "type": "string",
+      "description": "tool name, e.g. shell, sql, write"
+     },
+     "args": {
+      "type": "object",
+      "description": "arguments that will be executed"
+     },
+     "user_text": {
+      "type": "string",
+      "description": "the request that authorised the call"
+     }
+    },
+    "required": [
+     "tool"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "decision"
+    ],
+    "properties": {
+     "tool": {
+      "type": "string"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "allow",
+       "sandbox",
+       "ask",
+       "deny"
+      ]
+     },
+     "reason": {
+      "type": "string"
+     },
+     "decision_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "parent_decision_hash": {
+      "type": "string"
+     },
+     "latency_ms": {
+      "type": "number"
+     }
+    }
+   },
+   "stable": true
+  },
+  {
+   "name": "gama_metrics",
+   "description": "Counters for the decision gate: calls, cache hits, escalations, latency.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "ok",
+     "metrics"
+    ],
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     },
+     "metrics": {
+      "type": "object"
+     }
+    }
+   },
+   "stable": true
+  }
+ ]
 }
