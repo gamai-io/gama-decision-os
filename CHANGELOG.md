@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `witness_server` accepts `digest` and `hash` as aliases for `receipt_hash`; calling the public
+  witness with the field name people reach for first used to return 400 `bad_hash`.
+
+
 ## 3.2.0 — 2026-12-06
 
 - **An envelope nobody witnessed used to verify.** `verify_witnesses` looped over an empty list and returned

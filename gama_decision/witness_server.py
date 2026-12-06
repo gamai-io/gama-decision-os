@@ -149,7 +149,10 @@ def make_handler(state: State):
                 return
 
             env = payload.get("envelope")
-            digest = payload.get("receipt_hash")
+            # "digest" and "hash" are what people reach for first; accept them so a
+            # documented one-liner is not a 400.
+            digest = (payload.get("receipt_hash") or payload.get("digest")
+                      or payload.get("hash"))
             if env is not None:
                 if not isinstance(env, dict) or env.get("schema") != "gamai.receipt/1":
                     self._send(400, {"ok": False, "err": "not_an_envelope"})

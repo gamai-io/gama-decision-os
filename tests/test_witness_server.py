@@ -119,3 +119,11 @@ def test_pq_witness_server(tmp_path):
         assert health["alg"] == "ed25519+ml-dsa-65"
     finally:
         srv.shutdown()
+
+def test_digest_and_hash_are_accepted_as_aliases(server):
+    """A caller who writes "digest" or "hash" gets a signature, not a 400."""
+    base, _, _ = server
+    d = "e" * 64
+    for field in ("digest", "hash"):
+        code, body = _post(base, {field: d})
+        assert code == 200 and body["ok"] is True and body["receipt_hash"] == d
