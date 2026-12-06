@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.1 — 2026-12-06
+
+- Version normalisation. Releases 2.0.0, 2.0.1, 3.0.0 and 3.2.0 appeared on PyPI from outside
+  this repository (no matching tag here); the code in 3.2.0 contains the same modules, so this
+  release is cut from the verified tree and becomes the canonical 3.x. The registry entry is
+  updated to match. Older 2.x/3.0.0 builds are left in place but are not referenced anywhere.
+
+
 ## 1.15.1 — 2026-12-06
 
 - The witness endpoint can run with `--pq-key`: every witness then carries
