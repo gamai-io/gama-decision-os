@@ -9,7 +9,7 @@ import argparse
 import json
 import sys
 
-from .policy import PolicyError, load_policy
+from .policy import PolicyError, diff_policies, load_policy
 from .policy_sign import sign_policy, verify_policy
 
 
@@ -47,6 +47,47 @@ def _cmd_eval(args) -> int:
     out = p.evaluate(args.tool, argv, {})
     out["ok"] = True
     print(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
+def _cmd_diff(args) -> int:
+    """Two policies in, the rule changes and the verdict flips out; exit 2 when something loosened."""
+    try:
+        old = load_policy(args.old)
+        new = load_policy(args.new)
+    except PolicyError as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
+        return 1
+    probes = None
+    if args.probes:
+        try:
+            raw = json.loads(open(args.probes, encoding="utf-8").read())
+            probes = [(item["tool"], item.get("args") or {}) for item in raw.get("probes") or raw]
+        except Exception as exc:  # noqa: BLE001 - a bad probe file is the caller's problem, reported as JSON
+            print(json.dumps({"ok": False, "error": "probe file: %s" % exc}, ensure_ascii=False))
+            return 1
+    report = diff_policies(old, new, probes=probes)
+    report["ok"] = True
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False))
+        return 2 if report["loosening"] else 0
+    print("policy %s -> %s" % (str(report["old_hash"])[:12], str(report["new_hash"])[:12]))
+    print("rules: +%d -%d ~%d   probes: %d" % (len(report["added_rules"]), len(report["removed_rules"]),
+                                               len(report["changed_rules"]), report["probes"]))
+    for rule_id in report["removed_rules"]:
+        print("  removed rule  %s" % rule_id)
+    for rule_id in report["added_rules"]:
+        print("  added rule    %s" % rule_id)
+    for rule_id in report["changed_rules"]:
+        print("  changed rule  %s" % rule_id)
+    for flip in report["flips"]:
+        tag = "LOOSENED" if flip in report["loosened"] else "tightened"
+        print("  %-10s %s %s: %s -> %s" % (tag, flip["tool"], json.dumps(flip["args"], ensure_ascii=False),
+                                           flip["before"], flip["after"]))
+    if report["loosening"]:
+        print("\n%d call(s) became easier to run; a reviewer must approve this change." % len(report["loosened"]))
+        return 2
+    print("\nno probe became easier to run" + ("" if not report["flips"] else "; %d tightened" % len(report["tightened"])))
     return 0
 
 
@@ -102,6 +143,12 @@ def main(argv=None) -> int:
     e.add_argument("--tool", required=True)
     e.add_argument("--args", default="{}", help="JSON object with the call arguments")
     e.set_defaults(fn=_cmd_eval)
+
+    df = sub.add_parser("diff", help="compare two policy files; exit 2 when a call became easier to run")
+    df.add_argument("old"); df.add_argument("new")
+    df.add_argument("--probes", help='JSON {"probes": [{"tool": ..., "args": {...}}]} (defaults to a built-in set)')
+    df.add_argument("--json", action="store_true")
+    df.set_defaults(fn=_cmd_diff)
 
     h = sub.add_parser("hash", help="print the canonical content hash of a policy")
     h.add_argument("file")

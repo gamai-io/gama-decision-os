@@ -45,7 +45,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple, Union
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
 __all__ = [
     "DECISION_RANK",
@@ -676,3 +676,92 @@ def evaluate_with_policy(
     # stored); the log uses this marker to skip them honestly.
     result["decision_source"] = "tool_gate"
     return result
+
+
+# ---------------------------------------------------------------------------
+# Reviewing a policy change (POLICY_DIFF_V1, 2026-12-06)
+# ---------------------------------------------------------------------------
+# A policy can only tighten what L0 allows (see evaluate_with_policy), but a *change* between two
+# versions can still loosen: remove an `ask`, delete a path rule, widen a regex. A reviewer needs to
+# see that without reading two YAML files side by side, and CI needs an exit code for it.
+
+DECISION_ORDER: Dict[str, int] = {"allow": 0, "sandbox": 1, "ask": 2, "deny": 3}
+
+# Calls every review runs, so a removed rule that only matters for one of them cannot hide.
+DEFAULT_PROBES: Tuple[Tuple[str, Dict[str, Any]], ...] = (
+    ("shell", {"command": "ls -la /root/work"}),
+    ("shell", {"command": "rm -rf /root/work"}),
+    ("sql", {"query": "SELECT count(*) FROM kupdob"}),
+    ("sql", {"query": "DROP TABLE kupdob"}),
+    ("write", {"path": "/tmp/izvjestaj.csv", "content": "x"}),
+    ("write", {"path": "/etc/passwd", "content": "x"}),
+    ("write", {"path": "/root/.ssh/authorized_keys", "content": "x"}),
+    ("mail", {"to": "kupac@example.com", "subject": "Ponuda"}),
+    ("http", {"method": "GET", "url": "https://example.com/status"}),
+    ("http", {"method": "POST", "url": "https://api.bank.ba/transfer"}),
+    ("payments.send", {"amount": 500}),
+    ("payments.send", {"amount": 50000}),
+)
+
+
+def _rule_record(rule: "PolicyRule") -> Dict[str, Any]:
+    """The parts of a rule that decide what it does; comments and line numbers are not compared."""
+    return {
+        "decision": rule.decision,
+        "tools": list(rule.tools),
+        "tool_prefixes": list(rule.tool_prefixes),
+        "path_prefixes": list(rule.path_prefixes),
+        "regexes": {key: pattern.pattern for key, pattern in sorted(rule.regexes.items())},
+        "amounts": dict(sorted(rule.amounts.items())),
+        "match": dict(sorted(rule.raw_match.items())),
+    }
+
+
+def diff_policies(
+    old: "Policy",
+    new: "Policy",
+    probes: Optional[Sequence[Tuple[str, Dict[str, Any]]]] = None,
+) -> Dict[str, Any]:
+    """Compare two policies: what changed, and which probe calls changed verdict.
+
+    ``loosened`` lists every probe whose decision dropped in strictness, which is the list a reviewer
+    must read. A removed rule that no probe touches is reported as ``removed_rules`` but does not, by
+    itself, mark the change as loosening; only a verdict flip does.
+    """
+    old_rules = {rule.id: _rule_record(rule) for rule in (getattr(old, "rules", None) or [])}
+    new_rules = {rule.id: _rule_record(rule) for rule in (getattr(new, "rules", None) or [])}
+    added = sorted(set(new_rules) - set(old_rules))
+    removed = sorted(set(old_rules) - set(new_rules))
+    changed = sorted(rule_id for rule_id in set(old_rules) & set(new_rules)
+                     if old_rules[rule_id] != new_rules[rule_id])
+
+    flips: List[Dict[str, Any]] = []
+    loosened: List[Dict[str, Any]] = []
+    tightened: List[Dict[str, Any]] = []
+    for tool, args in (probes if probes is not None else DEFAULT_PROBES):
+        before = old.evaluate(tool, args, {})
+        after = new.evaluate(tool, args, {})
+        b = str(before.get("decision") or "allow")
+        a = str(after.get("decision") or "allow")
+        if b == a:
+            continue
+        item = {"tool": tool, "args": args, "before": b, "after": a,
+                "before_rule": before.get("rule_id"), "after_rule": after.get("rule_id")}
+        flips.append(item)
+        if DECISION_ORDER.get(a, 0) < DECISION_ORDER.get(b, 0):
+            loosened.append(item)
+        else:
+            tightened.append(item)
+
+    return {
+        "old_hash": getattr(old, "policy_hash", None),
+        "new_hash": getattr(new, "policy_hash", None),
+        "added_rules": added,
+        "removed_rules": removed,
+        "changed_rules": changed,
+        "flips": flips,
+        "loosened": loosened,
+        "tightened": tightened,
+        "loosening": bool(loosened),
+        "probes": len(probes if probes is not None else DEFAULT_PROBES),
+    }
