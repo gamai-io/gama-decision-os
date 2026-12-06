@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.2.2 — 2026-12-06
 
 - `witness_server` accepts `digest` and `hash` as aliases for `receipt_hash`; calling the public
   witness with the field name people reach for first used to return 400 `bad_hash`.
