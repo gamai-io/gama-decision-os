@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.0 — 2026-12-06
+
+- Witness countersignatures can carry ML-DSA-65 next to Ed25519 (`--pq-key`,
+  `--generate-pq-key`). Verification checks both and fails closed when the PQ half is
+  present but unsupported. 2 tests.
+
+
 ## 1.14.1 — 2026-12-05
 
 - Witness endpoint accepts chunked request bodies (a proxy sent `Transfer-Encoding: chunked`

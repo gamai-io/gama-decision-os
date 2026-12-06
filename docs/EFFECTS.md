@@ -115,3 +115,17 @@ curl -s 'https://gamai.io/witness/log?limit=20'
 It signs the hash you send and keeps a log; it does not vouch for the content. Send a
 `User-Agent` header — the edge rejects requests without one (a bare `python-urllib`
 request gets 403 before it reaches the service).
+
+## Post-quantum witness
+
+A witness entry can carry an ML-DSA-65 signature next to Ed25519:
+
+```bash
+gama-decision receipt witness env.json --key w.key --identity node-b \
+  --pq-key w.pq --log witness.jsonl
+gama-decision receipt witness env.json --verify
+```
+
+The entry then has `"alg": "ed25519+ml-dsa-65"`, `pq_public_key` and `pq_sig`; verification
+checks both, and a missing ML-DSA build fails closed instead of skipping the PQ half.
+`--generate-pq-key w.pq` creates the key (requires `cryptography>=45`).

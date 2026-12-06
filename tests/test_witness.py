@@ -70,3 +70,24 @@ def test_countersign_requires_envelope(tmp_path):
     generate_key(str(tmp_path / "w.key"))
     with pytest.raises(ValueError):
         countersign({"decision": "ask"}, str(tmp_path / "w.key"), "x")
+
+
+def test_pq_witness_verifies_and_tamper_fails(tmp_path):
+    from gama_decision.witness import generate_pq_key
+    generate_key(str(tmp_path / "w.key"))
+    generate_pq_key(str(tmp_path / "w.pq"))
+    env = countersign(envelope(), str(tmp_path / "w.key"), "node-pq",
+                      pq_key_path=str(tmp_path / "w.pq"))
+    entry = env["witnesses"][0]
+    assert entry["alg"] == "ed25519+ml-dsa-65" and entry.get("pq_sig")
+    assert verify_witnesses(env) is True
+    env["witnesses"][0]["pq_sig"] = entry["pq_sig"][:-4] + "AAAA"
+    assert verify_witnesses(env) is False
+
+
+def test_missing_pq_key_raises(tmp_path):
+    import pytest
+    generate_key(str(tmp_path / "w.key"))
+    env = countersign(envelope(), str(tmp_path / "w.key"), "x")
+    with pytest.raises(Exception):
+        countersign(env, str(tmp_path / "w.key"), "y", pq_key_path=str(tmp_path / "nope.pq"))

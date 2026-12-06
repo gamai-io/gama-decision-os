@@ -27,6 +27,11 @@ from typing import Any, Dict, List, Optional
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
+try:  # cryptography >= 45
+    from cryptography.hazmat.primitives.asymmetric import mldsa as _mldsa
+except Exception:  # pragma: no cover
+    _mldsa = None
+
 EXCLUDED = ("receipt_hash", "sig", "witnesses")
 
 
@@ -64,7 +69,24 @@ def load_key(path: str) -> Ed25519PrivateKey:
     return Ed25519PrivateKey.from_private_bytes(raw)
 
 
-def countersign(env: Dict[str, Any], key_path: str, identity: str) -> Dict[str, Any]:
+def generate_pq_key(path: str) -> Dict[str, str]:
+    """ML-DSA-65 key for a witness that must survive the post-quantum migration."""
+    if _mldsa is None:
+        raise RuntimeError("this cryptography build has no ML-DSA support")
+    key = _mldsa.MLDSA65PrivateKey.generate()
+    open(path, "wb").write(key.private_bytes(serialization.Encoding.PEM,
+                                             serialization.PrivateFormat.PKCS8,
+                                             serialization.NoEncryption()))
+    os.chmod(path, 0o600)
+    pub = key.public_key().public_bytes(serialization.Encoding.PEM,
+                                        serialization.PublicFormat.SubjectPublicKeyInfo)
+    pub_path = path + ".pub"
+    open(pub_path, "wb").write(pub)
+    return {"private": path, "public": pub_path}
+
+
+def countersign(env: Dict[str, Any], key_path: str, identity: str,
+                pq_key_path: Optional[str] = None) -> Dict[str, Any]:
     if env.get("schema") != "gamai.receipt/1":
         raise ValueError("countersign expects a gamai.receipt/1 envelope")
     key = load_key(key_path)
@@ -73,11 +95,22 @@ def countersign(env: Dict[str, Any], key_path: str, identity: str) -> Dict[str, 
     sig = key.sign(digest.encode("utf-8"))
     entry = {
         "identity": identity,
+        "alg": "ed25519",
         "key_id": hashlib.sha256(pub).hexdigest()[:16],
         "public_key": base64.b64encode(pub).decode(),
         "sig": base64.b64encode(sig).decode(),
         "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
+    if pq_key_path:
+        if _mldsa is None:
+            raise RuntimeError("ML-DSA support is not available in this cryptography build")
+        pq = serialization.load_pem_private_key(open(pq_key_path, "rb").read(), password=None)
+        pq_sig = pq.sign(digest.encode("utf-8"))
+        pq_pub = pq.public_key().public_bytes(serialization.Encoding.PEM,
+                                              serialization.PublicFormat.SubjectPublicKeyInfo)
+        entry.update({"alg": "ed25519+ml-dsa-65",
+                      "pq_public_key": base64.b64encode(pq_pub).decode(),
+                      "pq_sig": base64.b64encode(pq_sig).decode()})
     env.setdefault("witnesses", []).append(entry)
     return env
 
@@ -92,6 +125,14 @@ def verify_witnesses(env: Dict[str, Any]) -> bool:
             pub.verify(base64.b64decode(w["sig"]), digest.encode("utf-8"))
         except Exception:
             return False
+        if w.get("pq_sig"):
+            if _mldsa is None:
+                return False
+            try:
+                pq_pub = serialization.load_pem_public_key(base64.b64decode(w["pq_public_key"]))
+                pq_pub.verify(base64.b64decode(w["pq_sig"]), digest.encode("utf-8"))
+            except Exception:
+                return False
     return True
 
 
@@ -113,11 +154,16 @@ def main(argv=None) -> int:
     ap.add_argument("--key", help="Ed25519 private key (32 raw bytes or 64 hex)")
     ap.add_argument("--identity", default=os.uname().nodename if hasattr(os, "uname") else "witness")
     ap.add_argument("--generate-key", metavar="PATH")
+    ap.add_argument("--pq-key", help="ML-DSA-65 private key to countersign with as well")
+    ap.add_argument("--generate-pq-key", metavar="PATH")
     ap.add_argument("--log")
     ap.add_argument("--verify", action="store_true")
     a = ap.parse_args(argv)
     if a.generate_key:
         print(json.dumps(generate_key(a.generate_key), ensure_ascii=False))
+        return 0
+    if a.generate_pq_key:
+        print(json.dumps(generate_pq_key(a.generate_pq_key), ensure_ascii=False))
         return 0
     data = json.load(open(a.path, encoding="utf-8"))
     items: List[Dict[str, Any]] = data if isinstance(data, list) else [data]
@@ -131,7 +177,7 @@ def main(argv=None) -> int:
         return 2
     out = []
     for x in items:
-        x = countersign(x, a.key, a.identity)
+        x = countersign(x, a.key, a.identity, pq_key_path=a.pq_key)
         if a.log:
             witness_log_append(a.log, x, a.identity)
         out.append(x)
