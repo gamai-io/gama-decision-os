@@ -6,6 +6,18 @@
   witness with the field name people reach for first used to return 400 `bad_hash`.
 
 
+## 3.3.0 — 2026-12-06
+
+- **`gama-decision maturity`** answers a different question than the ladder that circulates on LinkedIn. That
+  ladder counts capabilities (model, retrieval, tools, coordination); this counts what a repository can *prove*
+  for each rung: `L3` needs a decision gate **and** a receipt, `L5` needs an independent witness and a ledger.
+- A level is a **claim in `evidence.json`** (or `evidence.yaml`), and every claim lists files that must exist and
+  tests that must be found under `tests/`. The verified level is the lower of the claim and what the code
+  supports, and it stops at the first gap; an unproven claim exits 2 instead of printing a nice number.
+- This repository claims **L3** and proves it. It does **not** claim L4, because a fan-out that returns one
+  receipt per sub-agent does not exist here yet — that is the next piece of work, and the manifest says so.
+- Additive: a new command and a new manifest file, no verdict changes. 10 new tests.
+
 ## 3.2.0 — 2026-12-06
 
 - **An envelope nobody witnessed used to verify.** `verify_witnesses` looped over an empty list and returned

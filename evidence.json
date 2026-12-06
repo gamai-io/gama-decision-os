@@ -1,0 +1,36 @@
+{
+ "claimed": "L3",
+ "note": "L4 is not claimed: fan-out exists in the wider system, but this repository does not return one receipt per sub-agent, which is what L4 would require.",
+ "levels": [
+  {
+   "level": "L1",
+   "evidence": [
+    "gama_decision/mcp_server.py"
+   ],
+   "tests": [
+    "test_mcp_session_reports_every_request_correctly"
+   ]
+  },
+  {
+   "level": "L2",
+   "evidence": [
+    "gama_decision/retrieval.py"
+   ],
+   "tests": [
+    "test_extract_compressed_context_basic"
+   ]
+  },
+  {
+   "level": "L3",
+   "evidence": [
+    "gama_decision/decision_l0.py",
+    "gama_decision/witness.py",
+    "gama_decision/ledger.py"
+   ],
+   "tests": [
+    "test_gate1_destructive_and_obfuscated_injection_blocked",
+    "test_two_witnesses_both_verify"
+   ]
+  }
+ ]
+}
