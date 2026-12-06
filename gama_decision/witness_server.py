@@ -35,12 +35,14 @@ START = time.time()
 
 
 class State:
-    def __init__(self, key_path: str, log_path: str, identity: str, public_key: str, key_id: str):
+    def __init__(self, key_path: str, log_path: str, identity: str, public_key: str, key_id: str,
+                 pq_key_path: Optional[str] = None):
         self.key_path = key_path
         self.log_path = log_path
         self.identity = identity
         self.public_key = public_key
         self.key_id = key_id
+        self.pq_key_path = pq_key_path
         self.count = 0
         self._lock = threading.Lock()
         self._hits: Dict[str, list] = {}
@@ -116,7 +118,8 @@ def make_handler(state: State):
         def do_GET(self):
             if self.path.startswith("/health"):
                 self._send(200, {"ok": True, "key_id": state.key_id, "witnessed": state.count,
-                                 "uptime_s": round(time.time() - START), "identity": state.identity})
+                                 "uptime_s": round(time.time() - START), "identity": state.identity,
+                                 "alg": "ed25519+ml-dsa-65" if state.pq_key_path else "ed25519"})
                 return
             if self.path.startswith("/log"):
                 limit = 50
@@ -161,7 +164,8 @@ def make_handler(state: State):
 
             entry = countersign({"schema": "gamai.receipt/1", "receipt_hash": digest,
                                  "subject": {}, "hashes": {}, "issuer": {}},
-                                state.key_path, state.identity)["witnesses"][-1]
+                                state.key_path, state.identity,
+                                pq_key_path=state.pq_key_path)["witnesses"][-1]
             record = {"receipt_hash": digest, "key_id": state.key_id,
                       "identity": state.identity, "at": entry["at"]}
             state.append(record)
@@ -179,6 +183,7 @@ def main(argv=None) -> int:
     ap.add_argument("--bind", default="127.0.0.1")
     ap.add_argument("--identity", default="gama-witness")
     ap.add_argument("--generate-key", action="store_true")
+    ap.add_argument("--pq-key", help="ML-DSA-65 private key; adds a PQ signature to every witness")
     a = ap.parse_args(argv)
     if a.generate_key and not os.path.exists(a.key):
         info = generate_key(a.key)
@@ -188,7 +193,7 @@ def main(argv=None) -> int:
     pub = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     import base64, hashlib
     state = State(a.key, a.log, a.identity, base64.b64encode(pub).decode(),
-                  hashlib.sha256(pub).hexdigest()[:16])
+                  hashlib.sha256(pub).hexdigest()[:16], pq_key_path=a.pq_key)
     srv = ThreadingHTTPServer((a.bind, a.port), make_handler(state))
     print(json.dumps({"ok": True, "listening": "%s:%d" % (a.bind, a.port),
                       "key_id": state.key_id}), flush=True)

@@ -99,3 +99,23 @@ def test_chunked_post_is_accepted(server):
     resp = conn.getresponse()
     data = json.loads(resp.read())
     assert resp.status == 200 and data["ok"] is True
+
+
+def test_pq_witness_server(tmp_path):
+    from gama_decision.witness import generate_pq_key, generate_key
+    key = tmp_path / "w.key"
+    info = generate_key(str(key))
+    generate_pq_key(str(tmp_path / "w.pq"))
+    log = tmp_path / "w.jsonl"
+    state = State(str(key), str(log), "pq-witness", info["public_key"], info["key_id"],
+                  pq_key_path=str(tmp_path / "w.pq"))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(state))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        code, body = _post(base, {"receipt_hash": "9" * 64})
+        assert code == 200 and body["witness"]["alg"] == "ed25519+ml-dsa-65"
+        code, health = _get(base, "/health")
+        assert health["alg"] == "ed25519+ml-dsa-65"
+    finally:
+        srv.shutdown()

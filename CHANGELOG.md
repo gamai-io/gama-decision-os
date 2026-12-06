@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.1 — 2026-12-06
+
+- The witness endpoint can run with `--pq-key`: every witness then carries
+  `ed25519+ml-dsa-65`, and `/health` reports the algorithm. One test.
+
+
 ## 1.15.0 — 2026-12-06
 
 - Witness countersignatures can carry ML-DSA-65 next to Ed25519 (`--pq-key`,
