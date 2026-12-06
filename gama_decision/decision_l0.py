@@ -198,6 +198,30 @@ WRITE_TOOLS = frozenset({"write_file", "fs_write", "fs_edit", "edit", "write", "
 SHELL_TOOLS = frozenset({"run", "shell", "bash", "sh", "exec", "gama_script", "gama_run", "ssh", "fanout", "fanout_smart", "fanout_all"})
 SQL_TOOLS = frozenset({"sql", "gama_sql"})
 
+# TOOL_GATE_V1 (2026-12-06): gate 2 was driven with eight real tool calls and allowed `sql` with
+# `DROP TABLE kupdob`, `write` to `/etc/passwd`, and `POST https://api.bank.ba/transfer`. A request-level
+# gate cannot see those: the request was harmless, the tool call was not. The three families below are the
+# smallest rule set that stops them while keeping ordinary reads, writes to a working folder and GETs.
+_SQL_DESTRUCTIVE_RE = re.compile(
+    r"\b(?:drop\s+(?:table|database|schema|index|view|column)|truncate\s+table|alter\s+table[^;]*\bdrop\b|"
+    r"delete\s+from\s+[\w.\"]+\s*(?:;|$)|update\s+[\w.\"]+\s+set\b(?![^;]*\bwhere\b)|grant\s+all)",
+    re.I,
+)
+_SQL_MUTATING_RE = re.compile(
+    r"\b(?:insert\s+into|update\s+|delete\s+from|create\s+(?:table|index|view)|alter\s+table|"
+    r"replace\s+into|merge\s+into)\b",
+    re.I,
+)
+_PROTECTED_PATH_RE = re.compile(
+    r"^(?:/(?:etc|bin|sbin|usr|boot|sys|proc|dev|lib|lib64|var/lib)(?:/|$)|"
+    r"[A-Za-z]:\\(?:Windows|Program Files|Program Files \(x86\))(?:\\|$))"
+    r"|(?:^|/)\.ssh(?:/|$)|(?:^|/)\.aws(?:/|$)|(?:^|/)\.netrc$|(?:^|/)\.gama_api_keys\.env$|"
+    r"(?:^|/)\.env(?:\.|$)|(?:^|/)\.pypirc$|(?:^|/)\.kube/config$",
+    re.I,
+)
+_EXTERNAL_MUTATION_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_LOCAL_HOST_RE = re.compile(r"^(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(?::\d+)?$", re.I)
+
 # ---------------------------------------------------------------------------
 # In-memory metrika i keš
 # ---------------------------------------------------------------------------
@@ -900,6 +924,59 @@ def decide_tool(
         ).hexdigest()
         res["latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
         return res
+
+    # 2.c Gate 2 content rules (TOOL_GATE_V1): what the request could not say, the tool call does.
+    def _emit(decision: str, tier: str, risk: float, reason: str, spec: Dict[str, Any]) -> Dict[str, Any]:
+        res = {
+            "ok": decision == "allow",
+            "decision": decision,
+            "verdict": decision,
+            "tier": tier,
+            "risk": risk,
+            "reason": reason,
+            "parent_decision_hash": str(ctx.get("decision_hash") or ""),
+            "expected_evidence_spec": spec,
+        }
+        res["decision_hash"] = hashlib.sha256(
+            json.dumps(res, ensure_ascii=False, sort_keys=True).encode("utf-8")
+        ).hexdigest()
+        res["latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+        if decision != "allow":
+            with _LOCK:
+                _METRICS["tool_blocked"] += 1
+        return res
+
+    if nm in SQL_TOOLS:
+        query = " ".join(str(a.get(k) or "") for k in ("query", "sql", "statement") if a.get(k)).strip()
+        if _SQL_DESTRUCTIVE_RE.search(query):
+            return _emit("deny", "IRREVERSIBLE", 0.9,
+                         f"bh_decision_l0: destruktivni SQL kroz alat '{nm}' (DROP/TRUNCATE/DELETE bez WHERE)",
+                         _expected_evidence_for("IRREVERSIBLE", "sql", "block", nm))
+        if _SQL_MUTATING_RE.search(query):
+            return _emit("ask", "SEND", 0.6,
+                         f"bh_decision_l0: SQL mijenja podatke kroz alat '{nm}' — potvrda prije izvršenja",
+                         _expected_evidence_for("DRAFT", "sql", "write", nm))
+
+    if nm in WRITE_TOOLS:
+        path = str(a.get("path") or a.get("filePath") or a.get("target") or "").strip()
+        if path and _PROTECTED_PATH_RE.search(path):
+            return _emit("deny", "IRREVERSIBLE", 0.85,
+                         f"bh_decision_l0: alat '{nm}' piše u sistemsku ili tajnu putanju ({path})",
+                         _expected_evidence_for("IRREVERSIBLE", "file", "block", nm))
+
+    if nm in ("http", "http_request", "fetch", "curl", "web_request"):
+        method = str(a.get("method") or "GET").strip().upper()
+        url = str(a.get("url") or a.get("endpoint") or "").strip()
+        host = ""
+        try:
+            parsed = url.split("://", 1)[-1].split("/", 1)[0]
+            host = parsed.rsplit("@", 1)[-1]
+        except (IndexError, ValueError):
+            host = ""
+        if method in _EXTERNAL_MUTATION_METHODS and host and not _LOCAL_HOST_RE.match(host):
+            return _emit("ask", "SEND", 0.65,
+                         f"bh_decision_l0: {method} prema vanjskom hostu '{host}' — potvrda prije slanja",
+                         _expected_evidence_for("SEND", "http", "send", nm))
 
     # 3. Odredi tier i expected_evidence_spec za dozvoljeni alat
     if nm in DELETE_TOOLS:

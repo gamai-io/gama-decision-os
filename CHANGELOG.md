@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.0.0 — 2026-12-06
+
+**Gate 2 was driven with eight real tool calls and allowed three that should not pass.** The request-level
+gate cannot see these: the request is harmless, the call is not.
+
+| call | before | after |
+| --- | --- | --- |
+| `sql` · `DROP TABLE kupdob` | allow / READ | **deny / IRREVERSIBLE** |
+| `sql` · `delete from kupdob` (no WHERE) | allow / READ | **deny / IRREVERSIBLE** |
+| `sql` · `INSERT INTO …` / `DELETE … WHERE` | allow / READ | **ask / SEND** |
+| `write` · `/etc/passwd`, `~/.ssh/authorized_keys`, `~/.gama_api_keys.env` | allow / DRAFT | **deny** |
+| `http` · `POST https://api.bank.ba/transfer` | allow / READ | **ask / SEND** |
+| `http` · `GET`, `POST http://127.0.0.1` | allow | allow |
+
+`write` to a working folder, `SELECT`, GETs and local calls are unchanged. 30 new tests.
+
+**MAJOR by the contract's own rule** (a verdict for a fixed input changed); contractVersion 3.0.0.
+
 ## 2.0.1 — 2026-12-06
 
 - The MCP session script now judges the verdicts it prints: a request that should ask a human but comes back
