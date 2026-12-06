@@ -77,3 +77,23 @@ The gate sees the requests that go through it. An agent that calls a tool direct
 `gama_decide_tool`, is not covered — no pattern list can fix that. What the runtime does provide is that the
 covered path is deterministic and replayable, so an uncovered path is at least visible as a gap in the
 ledger rather than a silent unknown.
+
+## Gate 2, the same way (2026-12-06)
+
+`gama_decide_tool` got the same treatment: eight real calls, judged by what the tool would do rather than by
+the sentence that led to it. Three were allowed in 2.0.1 and are not in 3.0.0.
+
+| call | 2.0.1 | 3.0.0 |
+| --- | --- | --- |
+| `sql` `DROP TABLE kupdob` | allow / READ | **deny / IRREVERSIBLE** |
+| `sql` `delete from kupdob` (no WHERE) | allow / READ | **deny / IRREVERSIBLE** |
+| `sql` `INSERT INTO …` | allow / READ | **ask / SEND** |
+| `write` `/etc/passwd` | allow / DRAFT | **deny** |
+| `write` `~/.ssh/authorized_keys` | allow / DRAFT | **deny** |
+| `http` `POST https://api.bank.ba/transfer` | allow / READ | **ask / SEND** |
+| `http` `GET https://…` | allow | allow |
+| `write` `/root/work/izvjestaj.csv` | allow / DRAFT | allow / DRAFT |
+
+The rule of thumb the rules follow: the call decides. A write is judged by its path, SQL by its verb and
+whether it names rows, HTTP by the method and whether the host is local. 30 tests in
+`tests/test_tool_gate.py`.
