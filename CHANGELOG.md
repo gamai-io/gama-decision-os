@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.2.0 — 2026-12-06
+
+- **An envelope nobody witnessed used to verify.** `verify_witnesses` looped over an empty list and returned
+  True, so "witnessed" meant "nobody checked". It now requires one real witness by default, and
+  `min_witnesses=N` asks for N distinct keys (the same key twice counts once).
+- **`verify_witnesses_for_digest`** verifies a bare receipt hash, where there is no envelope to recompute.
+- **A second, independent witness is running**: `witness-oci-secondary` on Oracle Cloud (key id
+  `e46f4e8bed9161fc`), separate from `gama-witness-oracle` behind gamai.io. `examples/dual_witness.py` posts one
+  hash to both and exits 0 only when both signatures verify at `--min 2`. Measured live:
+  `2 witness(es) collected, 2 required, signatures verify`. `docs/WITNESS.md` has the addresses and the setup.
+- Additive plus one fix; no decision changes. 9 new tests.
+
 ## 3.1.0 — 2026-12-06
 
 - **`gama-decision policy diff old.yaml new.yaml`** answers the question a reviewer actually has: did this

@@ -115,14 +115,24 @@ def countersign(env: Dict[str, Any], key_path: str, identity: str,
     return env
 
 
-def verify_witnesses(env: Dict[str, Any]) -> bool:
-    digest = env.get("receipt_hash") or envelope_hash(env)
-    if envelope_hash(env) != digest:
+def verify_witnesses_for_digest(digest: str, witnesses: Any, min_witnesses: int = 1,
+                                require_distinct_identities: bool = True) -> bool:
+    """Check every witness signature over `digest`, and require at least `min_witnesses` distinct ones.
+
+    Separate from the envelope check because a client may witness a bare receipt hash, where there is no
+    envelope to recompute: the witnesses signed the digest, so the digest is what is verified.
+    """
+    if not isinstance(witnesses, list) or len(witnesses) < max(1, int(min_witnesses)):
         return False
-    for w in env.get("witnesses") or []:
+    if require_distinct_identities:
+        keys = [str(w.get("key_id") or w.get("public_key") or "") for w in witnesses]
+        if len(set(keys)) != len(keys):
+            return False
+    payload = digest.encode("utf-8")
+    for w in witnesses:
         try:
             pub = Ed25519PublicKey.from_public_bytes(base64.b64decode(w["public_key"]))
-            pub.verify(base64.b64decode(w["sig"]), digest.encode("utf-8"))
+            pub.verify(base64.b64decode(w["sig"]), payload)
         except Exception:
             return False
         if w.get("pq_sig"):
@@ -130,10 +140,27 @@ def verify_witnesses(env: Dict[str, Any]) -> bool:
                 return False
             try:
                 pq_pub = serialization.load_pem_public_key(base64.b64decode(w["pq_public_key"]))
-                pq_pub.verify(base64.b64decode(w["pq_sig"]), digest.encode("utf-8"))
+                pq_pub.verify(base64.b64decode(w["pq_sig"]), payload)
             except Exception:
                 return False
     return True
+
+
+def verify_witnesses(env: Dict[str, Any], min_witnesses: int = 1,
+                     require_distinct_identities: bool = True) -> bool:
+    """Check every witness signature, and require at least `min_witnesses` distinct ones.
+
+    DUAL_WITNESS_V1 (2026-12-06): an envelope with an empty `witnesses` list used to pass, because the loop
+    simply had nothing to check — a receipt that nobody had witnessed was reported as witnessed. The default
+    is now one real witness, and a deployment that wants two independent signatures asks for two: a witness
+    that is the same key twice is one witness, not two.
+    """
+    digest = env.get("receipt_hash") or envelope_hash(env)
+    if envelope_hash(env) != digest:
+        return False
+    return verify_witnesses_for_digest(digest, env.get("witnesses") or [],
+                                       min_witnesses=min_witnesses,
+                                       require_distinct_identities=require_distinct_identities)
 
 
 def witness_log_append(path: str, env: Dict[str, Any], identity: str) -> Dict[str, Any]:
