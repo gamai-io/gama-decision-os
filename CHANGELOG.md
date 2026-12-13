@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.1 — 2026-12-13
+
+- **Release artefacts are signed and anchored, not only attested.** A `sign` job runs after publish: keyless
+  Sigstore bundles for the wheel and sdist, and `SHA256SUMS` stamped into the public OpenTimestamps
+  calendars. Three records for the same bytes — PyPI provenance (who built it), Sigstore log (signed now),
+  Bitcoin block (these digests existed before it) — and the third does not depend on us, GitHub, or Sigstore.
+
+
 ## 3.2.2 — 2026-12-06
 
 - `witness_server` accepts `digest` and `hash` as aliases for `receipt_hash`; calling the public
