@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.4 — 2026-12-22
+
+- **MCP version constants no longer drift.** `mcp_server.CONTRACT_VERSION` and `SERVER_VERSION` were
+  hardcoded at 3.3.0 while `mcp_contract.json` was bumped at 3.3.1-3.3.3, so
+  `tests/test_replay.py::test_contract_file_is_valid_and_matches_tools` (and the `tests` workflow) had been
+  red since v3.3.1. Both are now read from `mcp_contract.json` / the package version.
+- `test_adapters.py` 1000-call latency check takes the best of three batches, so a scheduler stall on a
+  shared runner does not fail it while a real slowdown still does.
+
 ## 3.3.3 — 2026-12-22
 
 - **Witness distinctness is decided on the key material, not on a self-declared id.**

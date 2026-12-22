@@ -17,16 +17,25 @@ import json
 import sys
 from typing import Any, Dict
 
+import os
+
+from . import __version__ as _PKG_VERSION
 from .decision_l0 import decide_request, decide_tool, status as metrics
 
 SERVER_NAME = "gama-decision-os"
-SERVER_VERSION = "3.3.0"
 PROTOCOL = "2025-06-18"
 
-# Versioned MCP contract shipped with the package (gama_decision/mcp_contract.json).
-# Bump only under the semver rule declared inside that file.
-CONTRACT_VERSION = "3.3.0"
-SCHEMA_VERSION = "1.0.0"
+# Versioned MCP contract shipped with the package (gama_decision/mcp_contract.json) is the single
+# source of truth; the constants below are read from it so a version bump cannot leave them behind.
+_CONTRACT_PATH = os.path.join(os.path.dirname(__file__), "mcp_contract.json")
+try:
+    with open(_CONTRACT_PATH, "r", encoding="utf-8") as _fh:
+        _CONTRACT_META = json.load(_fh)
+except Exception:  # pragma: no cover - packaging without the data file
+    _CONTRACT_META = {}
+SERVER_VERSION = _PKG_VERSION
+CONTRACT_VERSION = str(_CONTRACT_META.get("contractVersion") or _PKG_VERSION)
+SCHEMA_VERSION = str(_CONTRACT_META.get("schemaVersion") or "1.0.0")
 
 TOOLS = [
     {
