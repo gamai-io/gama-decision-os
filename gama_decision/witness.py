@@ -136,10 +136,13 @@ def verify_witnesses_for_digest(digest: str, witnesses: Any, min_witnesses: int 
         except Exception:
             return False
         if require_distinct_identities:
-            # distinctness is decided on the key material, not on a self-declared id
-            if pub_raw in seen_keys:
+            # distinctness is decided on the key material, not on a self-declared id; use the
+            # canonical re-serialisation so a non-canonical encoding of the same point cannot
+            # pass as a second key
+            pub_canon = pub.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+            if pub_canon in seen_keys:
                 return False
-            seen_keys.add(pub_raw)
+            seen_keys.add(pub_canon)
             kid = w.get("key_id")
             if kid not in (None, ""):
                 want = hashlib.sha256(pub_raw).hexdigest()[:16]

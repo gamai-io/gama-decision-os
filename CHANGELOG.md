@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.5 — 2026-12-22
+
+- Witness distinctness compares the canonical Ed25519 re-serialisation of the decoded key
+  (`pub.public_bytes(Raw)`), so two different byte encodings of the same key point cannot count as two
+  witnesses (review note from the 3.3.3 fix). Nothing else changed.
+
 ## 3.3.4 — 2026-12-22
 
 - **MCP version constants no longer drift.** `mcp_server.CONTRACT_VERSION` and `SERVER_VERSION` were
