@@ -145,7 +145,7 @@ class DecisionPipeline:
         ``prev_receipt``, the caller can walk the chain by passing the previous
         receipt's hash. Nothing here needs the judge or the network.
         """
-        body = {k: v for k, v in receipt.items() if k not in ("receipt_hash", "sig")}
+        body = {k: v for k, v in receipt.items() if k not in ("receipt_hash", "sig", "witnesses")}
         ok = hashlib.sha256(_canon(body).encode("utf-8")).hexdigest() == receipt.get("receipt_hash")
         if not ok:
             return False

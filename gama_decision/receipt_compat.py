@@ -91,7 +91,9 @@ def verify(env: Dict[str, Any], public_key: Optional[str] = None) -> bool:
         return False
     sig = env.get("sig")
     pub = public_key or (env.get("issuer") or {}).get("public_key")
-    if sig and pub:
+    if sig:
+        if not pub:
+            return False
         try:
             from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
             key = Ed25519PublicKey.from_public_bytes(base64.b64decode(pub))

@@ -8,7 +8,9 @@ import sys
 
 from .pipeline import DecisionPipeline
 from .receipt_compat import main as compat_main
+from .receipt_compat import verify as verify_envelope
 from .witness import main as witness_main
+from .witness import verify_witnesses
 
 
 def _load(path):
@@ -17,11 +19,23 @@ def _load(path):
     return data if isinstance(data, list) else [data]
 
 
+def _verify_item(pipe, r, key):
+    """Envelopes (schema gamai.receipt/1): hash + Ed25519 issuer signature, and the witness
+    rule when a `witnesses` field is present. Legacy receipts: pipeline.verify (hash + HMAC)."""
+    if isinstance(r, dict) and r.get("schema") == "gamai.receipt/1":
+        if not verify_envelope(r):
+            return False
+        if "witnesses" in r and not verify_witnesses(r):
+            return False
+        return True
+    return pipe.verify(r, key=key)
+
+
 def _cmd_verify(args) -> int:
     key = (args.key or os.environ.get("GAMA_RECEIPT_KEY") or "").encode() or None
     pipe = DecisionPipeline(judge=None, key=key)
     items = _load(args.path)
-    bad = [i for i, r in enumerate(items, 1) if not pipe.verify(r, key=key)]
+    bad = [i for i, r in enumerate(items, 1) if not _verify_item(pipe, r, key)]
     print(json.dumps({"ok": not bad, "checked": len(items), "bad": bad}, ensure_ascii=False))
     return 0 if not bad else 1
 
@@ -33,7 +47,7 @@ def _cmd_chain(args) -> int:
     prev = None
     broken = None
     for i, r in enumerate(items, 1):
-        if not pipe.verify(r, key=key):
+        if not _verify_item(pipe, r, key):
             broken = {"index": i, "reason": "receipt_hash_or_sig"}
             break
         if r.get("prev_receipt") != prev and prev is not None:
