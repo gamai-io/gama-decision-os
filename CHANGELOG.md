@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.3.2 — 2026-12-22
+
+- **One hash rule for envelopes.** `DecisionPipeline.verify` now excludes `witnesses` as well as
+  `receipt_hash` and `sig` from the hashed body, matching `witness.envelope_hash` and `receipt_compat.verify`.
+  Before this, `receipt verify` rejected an envelope with an empty `witnesses: []` on the hash and not on the
+  witness rule (reported by Laurent Lemonnier after ietf-wg-scitt/examples#9).
+- **`gama-decision receipt verify` verifies envelopes as envelopes.** For `schema: gamai.receipt/1` it checks
+  the hash and the Ed25519 issuer signature against `issuer.public_key` (a `sig` with no public key is a
+  failure, not an unsigned pass), and when a `witnesses` field is present it requires `verify_witnesses` to
+  pass. Legacy receipts still go through `DecisionPipeline.verify` (hash + HMAC).
+- Vectors added in gamai-io/gama-crypto-conformance scitt/vectors: `signed.json`, `altered_sig.json`,
+  `empty_witnesses.json`.
+
 ## 3.3.1 — 2026-12-13
 
 - **Release artefacts are signed and anchored, not only attested.** A `sign` job runs after publish: keyless
