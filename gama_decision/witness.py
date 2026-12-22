@@ -124,17 +124,27 @@ def verify_witnesses_for_digest(digest: str, witnesses: Any, min_witnesses: int 
     """
     if not isinstance(witnesses, list) or len(witnesses) < max(1, int(min_witnesses)):
         return False
-    if require_distinct_identities:
-        keys = [str(w.get("key_id") or w.get("public_key") or "") for w in witnesses]
-        if len(set(keys)) != len(keys):
-            return False
     payload = digest.encode("utf-8")
+    seen_keys = set()
     for w in witnesses:
+        if not isinstance(w, dict):
+            return False
         try:
-            pub = Ed25519PublicKey.from_public_bytes(base64.b64decode(w["public_key"]))
+            pub_raw = base64.b64decode(w["public_key"])
+            pub = Ed25519PublicKey.from_public_bytes(pub_raw)
             pub.verify(base64.b64decode(w["sig"]), payload)
         except Exception:
             return False
+        if require_distinct_identities:
+            # distinctness is decided on the key material, not on a self-declared id
+            if pub_raw in seen_keys:
+                return False
+            seen_keys.add(pub_raw)
+            kid = w.get("key_id")
+            if kid not in (None, ""):
+                want = hashlib.sha256(pub_raw).hexdigest()[:16]
+                if str(kid) != want:
+                    return False
         if w.get("pq_sig"):
             if _mldsa is None:
                 return False

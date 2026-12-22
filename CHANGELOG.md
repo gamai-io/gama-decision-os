@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.3 — 2026-12-22
+
+- **Witness distinctness is decided on the key material, not on a self-declared id.**
+  `verify_witnesses_for_digest` used `key_id` to reject duplicates, and `key_id` was not checked against
+  `public_key`: the same signing key, repeated with a different `key_id`, satisfied `min_witnesses=2`.
+  It now compares the decoded Ed25519 public keys. With `require_distinct_identities` enabled, a
+  non-null `key_id` must equal the first 16 hex of SHA-256(public_key) (the form `countersign` produces);
+  a missing/null `key_id` is still accepted. (Reported privately by Konrad Gruszka, b7n0de.)
+
 ## 3.3.2 — 2026-12-22
 
 - **One hash rule for envelopes.** `DecisionPipeline.verify` now excludes `witnesses` as well as

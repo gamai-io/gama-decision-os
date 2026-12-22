@@ -140,3 +140,31 @@ def test_two_real_servers_counter_sign_one_hash(tmp_path):
     finally:
         for srv in servers:
             srv.shutdown()
+
+
+# --- distinctness is decided on the key, not on a self-declared id (22 Dec 2026 report) -------
+
+def test_same_key_with_a_different_key_id_is_still_one_witness(envelope, tmp_path):
+    import copy
+
+    keys(tmp_path, 1)
+    countersign(envelope, str(tmp_path / "k0"), "witness-a")
+    second = dict(copy.deepcopy(envelope["witnesses"][0]), key_id="0" * 16)
+    envelope["witnesses"].append(second)
+    assert verify_witnesses(envelope, min_witnesses=2) is False
+    assert verify_witnesses(envelope, min_witnesses=1) is False  # the forged key_id is itself a failure
+
+
+def test_a_key_id_that_does_not_match_the_public_key_is_rejected(envelope, tmp_path):
+    keys(tmp_path, 1)
+    countersign(envelope, str(tmp_path / "k0"), "witness-a")
+    envelope["witnesses"][0]["key_id"] = "0" * 16
+    assert verify_witnesses(envelope) is False
+    assert verify_witnesses(envelope, require_distinct_identities=False) is True
+
+
+def test_a_missing_key_id_is_still_accepted(envelope, tmp_path):
+    keys(tmp_path, 1)
+    countersign(envelope, str(tmp_path / "k0"), "witness-a")
+    envelope["witnesses"][0]["key_id"] = None
+    assert verify_witnesses(envelope) is True
