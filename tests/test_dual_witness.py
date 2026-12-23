@@ -168,3 +168,46 @@ def test_a_missing_key_id_is_still_accepted(envelope, tmp_path):
     countersign(envelope, str(tmp_path / "k0"), "witness-a")
     envelope["witnesses"][0]["key_id"] = None
     assert verify_witnesses(envelope) is True
+
+
+# --- non-canonical Ed25519 encodings (23 Dec 2026, Konrad Gruszka on cryptography 50.0.0) ------
+
+def test_non_canonical_ed25519_key_encodings_are_rejected():
+    import base64
+    from gama_decision.witness import _ed25519_pubkey_canonical
+
+    P = 2 ** 255 - 19
+
+    def enc(n):
+        return n.to_bytes(32, "little")
+
+    assert _ed25519_pubkey_canonical(enc(1)) is True              # y = 1, canonical
+    assert _ed25519_pubkey_canonical(enc(1 + P)) is False          # y >= p
+    assert _ed25519_pubkey_canonical(enc(1 | (1 << 255))) is False  # x = 0, sign bit set
+    assert _ed25519_pubkey_canonical(enc(P)) is False              # y = p
+    assert _ed25519_pubkey_canonical(b"short") is False
+    # a real key is canonical
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives import serialization
+    raw = Ed25519PrivateKey.generate().public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    assert _ed25519_pubkey_canonical(raw) is True
+
+
+def test_witness_with_non_canonical_encoding_cannot_count_twice():
+    import base64
+    from gama_decision.witness import verify_witnesses_for_digest
+
+    digest = "ab" * 32
+    P = 2 ** 255 - 19
+
+    def entry(n):
+        return {"public_key": base64.b64encode(n.to_bytes(32, "little")).decode(),
+                "sig": base64.b64encode(bytes(64)).decode()}
+
+    # the same curve point in two encodings must not count as two witnesses
+    two = [entry(1), entry(1 + P)]
+    assert verify_witnesses_for_digest(digest, two, min_witnesses=2) is False
+    # any non-canonical encoding is refused outright
+    assert verify_witnesses_for_digest(digest, [entry(1 + P)]) is False
+    assert verify_witnesses_for_digest(digest, [entry(1 | (1 << 255))]) is False

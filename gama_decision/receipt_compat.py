@@ -96,7 +96,11 @@ def verify(env: Dict[str, Any], public_key: Optional[str] = None) -> bool:
             return False
         try:
             from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-            key = Ed25519PublicKey.from_public_bytes(base64.b64decode(pub))
+            from .witness import _ed25519_pubkey_canonical
+            raw = base64.b64decode(pub)
+            if not _ed25519_pubkey_canonical(raw):
+                return False
+            key = Ed25519PublicKey.from_public_bytes(raw)
             key.verify(base64.b64decode(sig), env["receipt_hash"].encode())
         except Exception:
             return False

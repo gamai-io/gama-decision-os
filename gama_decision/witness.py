@@ -115,6 +115,26 @@ def countersign(env: Dict[str, Any], key_path: str, identity: str,
     return env
 
 
+_ED25519_P = 2 ** 255 - 19
+
+
+def _ed25519_pubkey_canonical(pub_raw: bytes) -> bool:
+    """RFC 8032 section 5.1.3: reject y >= p and the negative-zero encodings (x = 0 with sign set).
+
+    cryptography 50.0.0 accepts those encodings and re-serialises them unchanged, so without this
+    check the same curve point in two byte strings would count as two distinct witnesses.
+    """
+    if not isinstance(pub_raw, (bytes, bytearray)) or len(pub_raw) != 32:
+        return False
+    n = int.from_bytes(pub_raw, "little")
+    y = n & ((1 << 255) - 1)
+    if y >= _ED25519_P:
+        return False
+    if (n >> 255) and y in (1, _ED25519_P - 1):
+        return False
+    return True
+
+
 def verify_witnesses_for_digest(digest: str, witnesses: Any, min_witnesses: int = 1,
                                 require_distinct_identities: bool = True) -> bool:
     """Check every witness signature over `digest`, and require at least `min_witnesses` distinct ones.
@@ -131,6 +151,11 @@ def verify_witnesses_for_digest(digest: str, witnesses: Any, min_witnesses: int 
             return False
         try:
             pub_raw = base64.b64decode(w["public_key"])
+        except Exception:
+            return False
+        if not _ed25519_pubkey_canonical(pub_raw):
+            return False
+        try:
             pub = Ed25519PublicKey.from_public_bytes(pub_raw)
             pub.verify(base64.b64decode(w["sig"]), payload)
         except Exception:

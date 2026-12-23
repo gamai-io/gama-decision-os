@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.6 — 2026-12-23
+
+- **Non-canonical Ed25519 public-key encodings are rejected.** cryptography 50.0.0 accepts an encoding
+  with y >= p (for example the neutral point written as y + p) and re-serialises the bytes unchanged,
+  so the same curve point in two encodings could still count as two witnesses under `min_witnesses=2`.
+  `verify_witnesses_for_digest` and `receipt_compat.verify` now apply the RFC 8032 section 5.1.3 key
+  decoding check (y < p; x = 0 with the sign bit set is refused) before verifying a signature.
+  (Reported by Konrad Gruszka, b7n0de, after the 3.3.5 release.)
+
 ## 3.3.5 — 2026-12-22
 
 - Witness distinctness compares the canonical Ed25519 re-serialisation of the decoded key
